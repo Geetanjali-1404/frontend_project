@@ -5,7 +5,7 @@ import webbrowser
 import mimetypes
 
 PORT = 3000
-DIRECTORY = os.path.dirname(os.path.abspath(__file__))
+DIRECTORY = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # Ensure robust MIME types on Windows
 mimetypes.init()

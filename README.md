@@ -50,32 +50,21 @@ frontend_project/
 ├── vercel.json                 # Vercel static config & /api/* proxy rewrite
 ├── render.yaml                 # Render backend deployment blueprint
 ├── assets/
-│   ├── css/style.css           # Global responsive stylesheet
-│   ├── images/                 # Destination, guide & traveler assets
-│   └── js/
-│       ├── api.js              # Unified API client, JWT, Socket.io & normalizers
-│       ├── common.js           # Nav, modals, AI widget, bookings & Socket listener
-│       ├── data.js             # Local fallback dataset
-│       ├── home.js             # Home page (live API + fallback)
-│       ├── destinations.js     # Destinations & map (live API + crowd overlay)
-│       ├── reviews.js          # Reviews list & authenticated submit (live API)
-│       ├── packages.js         # Packages filter & render
-│       ├── auth.js             # Auth page handler
-│       ├── guide-onboarding.js # Guide application FormData upload
-│       └── contact.js          # Contact & FAQ logic
-└── backend/
-    ├── prisma/
-    │   ├── schema.prisma       # User, GuideProfile, Destination, Booking, Payment, Review, CrowdData, Notification
-    │   └── seed.js             # Sample heritage destinations, guides & users
-    ├── src/
-    │   ├── config/             # Environment & Prisma client
-    │   ├── controllers/        # MVC route controllers (12 modules)
-    │   ├── middleware/         # JWT auth, RBAC, Multer upload, error handler
-    │   ├── routes/api.js       # Express API router
-    │   ├── services/           # AI, Socket.io & trust score services
-    │   └── server.js           # Express + Socket.io entry point (binds 0.0.0.0)
-    ├── .env.example            # Environment variable template
-    └── package.json
+│   ├── css/                    # Global & custom responsive stylesheets
+│   ├── images/                 # Destination, guide, hero & traveler assets
+│   └── js/                     # api.js, common.js, page scripts & data.js fallback
+├── backend/
+│   ├── prisma/                 # schema.prisma & seed.js
+│   ├── src/                    # config, controllers, middleware, routes, services & server.js
+│   ├── .env.example            # Environment variable template
+│   └── package.json
+├── docs/
+│   └── PROJECT_DOCUMENTATION.txt
+├── scripts/
+│   ├── run.bat                 # Windows launcher (backend + frontend)
+│   └── server.py               # Local static HTTP dev server
+└── legacy/
+    └── react-prototype/        # Earlier React/Vite prototype (src/, app.bundle.jsx, package.json)
 ```
 
 ---
@@ -116,7 +105,8 @@ npm run setup             # Runs prisma generate, prisma db push & seed
 npm run dev
 
 # 3. Serve frontend (in a new terminal from the repo root)
-python -m http.server 3000
+python scripts/server.py
+# Or on Windows, run scripts/run.bat to start both servers
 # Open http://localhost:3000
 ```
 
