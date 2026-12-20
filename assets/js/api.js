@@ -246,7 +246,78 @@
       summarizeReviews: (destId) => apiRequest(`/ai/summarize/${destId}`)
     },
 
-    // 13. System & Config
+    // 13. Data Normalizers (aligns Prisma API JSON with UI card/modal fields)
+    helpers: {
+      normalizeDestination: (dest) => {
+        if (!dest) return dest;
+        return {
+          ...dest,
+          guideName: dest.guideName || dest.guide?.user?.name || 'Native Guide',
+          highlights: Array.isArray(dest.highlights)
+            ? dest.highlights
+            : (typeof dest.highlights === 'string'
+                ? (() => { try { return JSON.parse(dest.highlights); } catch { return []; } })()
+                : []),
+          mapCoords: dest.mapCoords || {
+            x: typeof dest.mapCoordsX === 'number' ? dest.mapCoordsX : 50,
+            y: typeof dest.mapCoordsY === 'number' ? dest.mapCoordsY : 50
+          },
+          routeGuide: dest.routeGuide || {
+            flight: dest.routeFlight || null,
+            train: dest.routeTrain || null,
+            road: dest.routeRoad || null,
+            insiderTip: dest.insiderTip || ''
+          }
+        };
+      },
+      normalizeGuide: (guide) => {
+        if (!guide) return guide;
+        const toList = (val) => Array.isArray(val)
+          ? val
+          : (typeof val === 'string' && val.trim() ? val.split(',').map(s => s.trim()).filter(Boolean) : []);
+        const badgeLabel = guide.badgeTier
+          ? guide.badgeTier.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
+          : 'Verified Custodian';
+        return {
+          ...guide,
+          name: guide.name || guide.user?.name || 'Local Heritage Guide',
+          avatar: guide.avatar || guide.user?.avatar || 'assets/images/guides/guide-ramesh.jpg',
+          languages: toList(guide.languages),
+          specialties: guide.specialties || toList(guide.niches),
+          badges: guide.badges || [badgeLabel],
+          reviewsCount: guide.reviewsCount ?? guide.reviewCount ?? 0,
+          toursCount: guide.toursCount ?? guide.completedTours ?? 0
+        };
+      },
+      normalizeReview: (rev, destination) => {
+        if (!rev) return rev;
+        const guideName = rev.guideName || rev.guide?.user?.name || destination?.guideName || 'Native Guide';
+        const createdDate = rev.date || (rev.createdAt
+          ? new Date(rev.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
+          : 'Verified stay');
+        return {
+          ...rev,
+          author: rev.author || rev.user?.name || 'Verified Traveler',
+          authorAvatar: rev.authorAvatar || rev.user?.avatar || 'assets/images/travelers/traveler-anita.jpg',
+          authorCity: rev.authorCity || 'India',
+          date: createdDate,
+          destinationId: rev.destinationId || destination?.id || '',
+          destinationName: rev.destinationName || destination?.name || 'Indian Heritage Trail',
+          guideName,
+          verifiedTraveler: rev.verifiedTraveler ?? rev.isVerifiedStay ?? true,
+          title: rev.title || (rev.comment ? rev.comment.split('.')[0].slice(0, 68) : 'Authentic Heritage Journey'),
+          tags: rev.tags || ['LiveReview', 'VerifiedStay'],
+          guideResponse: rev.guideResponse || (rev.guideReply ? {
+            guideName,
+            role: 'Certified Native Host',
+            date: createdDate,
+            text: rev.guideReply
+          } : null)
+        };
+      }
+    },
+
+    // 14. System & Config
     config: {
       getBackendOrigin,
       setBackendUrl: (url) => {

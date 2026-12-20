@@ -1,10 +1,12 @@
 /**
  * GOBEYOND TRAVELS - Destinations & Cultural Map Logic
+ * Loads live destinations, guides, and crowd data from backend API with local data.js fallback.
  */
 
 document.addEventListener('DOMContentLoaded', () => {
-  const data = window.GoBeyondData;
-  if (!data || !data.destinations) return;
+  const data = window.GoBeyondData || { cities: [], destinations: [], guides: [] };
+  const api = window.GoBeyondAPI;
+  const helpers = api?.helpers;
 
   const destinationsGrid = document.getElementById('destinations-cards-grid');
   const cityPillsContainer = document.getElementById('city-pills-container');
@@ -12,6 +14,9 @@ document.addEventListener('DOMContentLoaded', () => {
   const categoryFilterBtns = document.querySelectorAll('.category-filter-btn');
   const searchInput = document.getElementById('destination-search-input');
   const resultsCount = document.getElementById('destinations-count');
+
+  let destinationsList = Array.isArray(data.destinations) ? [...data.destinations] : [];
+  let guidesList = Array.isArray(data.guides) ? [...data.guides] : [];
 
   let activeCity = 'all';
   let activeCrowd = 'all';
@@ -56,6 +61,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function updateCityPills() {
+    if (!cityPillsContainer) return;
     const pills = cityPillsContainer.querySelectorAll('.filter-pill');
     pills.forEach((p, idx) => {
       if (idx === 0) {
@@ -95,10 +101,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // 3. Filter Destinations Logic
   function filterDestinations() {
-    const filtered = data.destinations.filter(dest => {
+    const filtered = destinationsList.filter(dest => {
       // City match
       if (activeCity !== 'all') {
-        const dCity = (dest.city + ' ' + dest.state + ' ' + dest.region).toLowerCase();
+        const dCity = `${dest.city || ''} ${dest.state || ''} ${dest.region || ''}`.toLowerCase();
         const matchesCity = dCity.includes(activeCity) || activeCity.split(' ').some(word => dCity.includes(word));
         if (!matchesCity) return false;
       }
@@ -115,7 +121,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
       // Search match
       if (searchQuery) {
-        const text = `${dest.name} ${dest.city} ${dest.state} ${dest.tagline} ${dest.historicalBackstory} ${(dest.highlights || []).join(' ')}`.toLowerCase();
+        const text = `${dest.name} ${dest.city} ${dest.state} ${dest.tagline} ${dest.historicalBackstory || ''} ${(dest.highlights || []).join(' ')}`.toLowerCase();
         if (!text.includes(searchQuery)) return false;
       }
 
@@ -124,7 +130,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     renderDestinations(filtered);
     if (resultsCount) {
-      resultsCount.textContent = `Showing ${filtered.length} of ${data.destinations.length} Hidden Heritage Gems`;
+      resultsCount.textContent = `Showing ${filtered.length} of ${destinationsList.length} Hidden Heritage Gems`;
     }
   }
 
@@ -158,7 +164,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     destinationsGrid.innerHTML = list.map(dest => {
-      const guide = (data.guides || []).find(g => g.id === dest.guideId) || { name: dest.guideName || 'Native Guide' };
+      const guide = guidesList.find(g => g.id === dest.guideId) || { name: dest.guideName || 'Native Guide' };
       return `
         <div class="destination-card" id="dest-card-${dest.id}">
           <div class="card-img-wrap">
@@ -176,14 +182,14 @@ document.addEventListener('DOMContentLoaded', () => {
             <h3 class="card-title">${dest.name}</h3>
             <p class="card-tagline">${dest.tagline}</p>
 
-            <div class="package-guide-pill" style="cursor:pointer;" onclick="window.GoBeyond.openGuideModal('${dest.guideId}')" title="Click to inspect guide credentials">
+            <div class="package-guide-pill" style="cursor:pointer;" onclick="window.GoBeyond.openGuideModal('${dest.guideId || ''}')" title="Click to inspect guide credentials">
               <span style="font-size:0.75rem; color:var(--muted);">Native Custodian:</span>
               <strong style="color:var(--teal); font-size:0.82rem;">${guide.name}</strong>
               <span style="font-size:0.72rem; background:var(--white); padding:1px 6px; border-radius:999px; color:#10B981; font-weight:700;">Verified</span>
             </div>
 
             <div style="font-size:0.8rem; color:var(--slate); margin-bottom:12px; line-height:1.4;">
-              ${dest.historicalBackstory.substring(0, 115)}...
+              ${(dest.historicalBackstory || '').substring(0, 115)}...
             </div>
 
             <div class="card-highlights">
@@ -193,7 +199,7 @@ document.addEventListener('DOMContentLoaded', () => {
             <div class="card-footer">
               <div class="card-price-block">
                 <span class="price-label">Starting From</span>
-                <span class="price-amount">₹${dest.startingPrice.toLocaleString('en-IN')}</span>
+                <span class="price-amount">₹${Number(dest.startingPrice || 0).toLocaleString('en-IN')}</span>
               </div>
               <div class="card-actions">
                 <button class="btn btn-outline btn-sm" onclick="window.GoBeyond.openRouteGuide('${dest.id}')" title="Interactive Road & Transport Guide">
@@ -211,12 +217,10 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // 5. Interactive Cultural Map
-  initCulturalMap();
-
   function initCulturalMap() {
     const mapContainer = document.getElementById('cultural-map-box');
     const popup = document.getElementById('map-popup-drawer');
-    if (!mapContainer || !popup) return;
+    if (!mapContainer || !popup || !destinationsList.length) return;
 
     // Transport Hubs Data
     const transportHubs = [
@@ -232,16 +236,14 @@ document.addEventListener('DOMContentLoaded', () => {
       { id: 'hub-guwahati', name: 'Guwahati Rail & Flight Terminal', city: 'Guwahati', type: 'flight', x: 80, y: 37 }
     ];
 
-    // SVG Map overlay rendering
     const svgOverlay = document.getElementById('map-svg-elements');
     if (!svgOverlay) return;
 
     let svgHtml = '';
 
     // Draw connecting lines between transport hubs and destination sites
-    data.destinations.forEach(dest => {
+    destinationsList.forEach(dest => {
       const coords = dest.mapCoords || { x: 50, y: 50 };
-      // find nearest hub
       let nearestHub = transportHubs[0];
       let minDist = 99999;
       transportHubs.forEach(hub => {
@@ -252,7 +254,6 @@ document.addEventListener('DOMContentLoaded', () => {
         }
       });
 
-      // SVG dashed connector
       svgHtml += `
         <line x1="${nearestHub.x}%" y1="${nearestHub.y}%" x2="${coords.x}%" y2="${coords.y}%" 
               stroke="rgba(240, 173, 78, 0.45)" stroke-width="1.5" stroke-dasharray="4,4" />
@@ -261,7 +262,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Render Transport Hub Pins
     transportHubs.forEach(hub => {
-      const icon = hub.type === 'flight' ? '✈️' : '🚆';
       svgHtml += `
         <g class="transport-hub-pin" transform="translate(0,0)" onclick="window.selectTransportHub('${hub.id}')">
           <circle cx="${hub.x}%" cy="${hub.y}%" r="9" fill="#0A4D68" stroke="#ffffff" stroke-width="1.5" />
@@ -271,7 +271,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     // Render Heritage Destination Pins
-    data.destinations.forEach(dest => {
+    destinationsList.forEach(dest => {
       const coords = dest.mapCoords || { x: 50, y: 50 };
       const pinColor = dest.crowdLevel === 'peaceful' ? '#10B981' : (dest.crowdLevel === 'moderate' ? '#F59E0B' : '#EF4444');
       svgHtml += `
@@ -281,7 +281,7 @@ document.addEventListener('DOMContentLoaded', () => {
           </circle>
           <circle cx="${coords.x}%" cy="${coords.y}%" r="7" fill="${pinColor}" stroke="#ffffff" stroke-width="2" />
           <text x="${coords.x}%" y="${coords.y - 12}%" text-anchor="middle" font-size="10" font-weight="700" fill="#ffffff" filter="drop-shadow(0 1px 2px rgba(0,0,0,0.8))">
-            ${dest.city.split('/')[0].trim()}
+            ${(dest.city || '').split('/')[0].trim()}
           </text>
         </g>
       `;
@@ -291,7 +291,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Window helpers for map interactions
     window.selectMapDestination = (destId) => {
-      const dest = data.destinations.find(d => d.id === destId);
+      const dest = destinationsList.find(d => d.id === destId);
       if (!dest) return;
 
       popup.style.display = 'block';
@@ -319,7 +319,6 @@ document.addEventListener('DOMContentLoaded', () => {
         </div>
       `;
 
-      // Scroll card into view if exists
       const targetCard = document.getElementById(`dest-card-${dest.id}`);
       if (targetCard) {
         targetCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -352,9 +351,68 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     // Auto-select first destination in popup
-    window.selectMapDestination(data.destinations[0].id);
+    window.selectMapDestination(destinationsList[0].id);
   }
 
-  // Run initial filter
+  // Initial fast render from local data.js
+  initCulturalMap();
   filterDestinations();
+
+  // Hydrate with live destinations, guides & crowd data from Render backend
+  async function syncDestinationsFromBackend() {
+    if (!api) return;
+
+    const [destRes, guideRes, crowdRes] = await Promise.allSettled([
+      api.destinations.getAll(),
+      api.guides.getAll(),
+      api.crowd.getAll()
+    ]);
+
+    if (guideRes.status === 'fulfilled' && Array.isArray(guideRes.value?.data) && guideRes.value.data.length > 0) {
+      guidesList = guideRes.value.data.map(g => helpers ? helpers.normalizeGuide(g) : g);
+      const guideMap = new Map((data.guides || []).map(g => [g.id, g]));
+      guidesList.forEach(g => guideMap.set(g.id, g));
+      if (window.GoBeyondData) window.GoBeyondData.guides = Array.from(guideMap.values());
+    }
+
+    if (destRes.status === 'fulfilled' && Array.isArray(destRes.value?.data) && destRes.value.data.length > 0) {
+      const liveDestinations = destRes.value.data.map(d => helpers ? helpers.normalizeDestination(d) : d);
+
+      // Apply live crowd density overlay if returned
+      if (crowdRes.status === 'fulfilled' && Array.isArray(crowdRes.value?.data)) {
+        const crowdById = new Map(crowdRes.value.data.map(c => [c.id, c]));
+        liveDestinations.forEach(d => {
+          const c = crowdById.get(d.id);
+          if (c) {
+            d.crowdPercent = c.crowdPercent ?? d.crowdPercent;
+            d.crowdLevel = c.crowdLevel || d.crowdLevel;
+            d.crowdTrend = c.crowdTrend || d.crowdTrend;
+          }
+        });
+      }
+
+      // Merge live destinations over fallback records so modals work with both
+      const destMap = new Map((data.destinations || []).map(d => [d.id, d]));
+      liveDestinations.forEach(d => destMap.set(d.id, d));
+      destinationsList = liveDestinations;
+      if (window.GoBeyondData) window.GoBeyondData.destinations = Array.from(destMap.values());
+
+      initCulturalMap();
+      filterDestinations();
+    } else if (crowdRes.status === 'fulfilled' && Array.isArray(crowdRes.value?.data)) {
+      // Even if destinations fallback is used, refresh crowd density percentages
+      const crowdById = new Map(crowdRes.value.data.map(c => [c.id, c]));
+      destinationsList.forEach(d => {
+        const c = crowdById.get(d.id);
+        if (c) {
+          d.crowdPercent = c.crowdPercent ?? d.crowdPercent;
+          d.crowdLevel = c.crowdLevel || d.crowdLevel;
+        }
+      });
+      initCulturalMap();
+      filterDestinations();
+    }
+  }
+
+  syncDestinationsFromBackend();
 });
