@@ -127,37 +127,6 @@
 </head>
 <body>
 
-  <!-- Site Navigation Bar -->
-  <header class="site-header">
-    <div class="container navbar">
-      <a href="index.html" class="brand-logo">
-        <div class="brand-icon">
-          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
-        </div>
-        <div class="brand-name">
-          <span class="brand-title">GOBEYOND <span>ADMIN</span></span>
-          <span class="brand-tagline">National Heritage Curation & Control Portal</span>
-        </div>
-      </a>
-
-      <nav>
-        <ul class="nav-menu">
-          <li><a href="index.html" class="nav-link">Home</a></li>
-          <li><a href="destinations.html" class="nav-link">Destinations</a></li>
-          <li><a href="become-guide.html" class="nav-link">Guide Portal</a></li>
-          <li><a href="admin.html" class="nav-link active">Admin Dashboard</a></li>
-        </ul>
-      </nav>
-
-      <div class="nav-actions">
-        <span id="admin-user-pill" style="display:inline-flex; align-items:center; gap:8px; font-weight:700; font-size:0.85rem; color:var(--terracotta);">
-          🛡️ Admin Verified
-        </span>
-        <button id="btn-admin-logout" class="btn btn-outline btn-sm">Sign Out</button>
-      </div>
-    </div>
-  </header>
-
   <main class="admin-container">
     <div class="admin-header">
       <div>
@@ -488,10 +457,10 @@
         window.GoBeyond.showToast('Data refreshed from backend', 'success');
       };
 
-      document.getElementById('btn-admin-logout').onclick = () => {
+      document.getElementById('btn-admin-logout')?.addEventListener('click', () => {
         api.auth.logout();
         window.location.href = 'index.html';
-      };
+      });
 
       // Initial Load
       await loadMetrics();
