@@ -158,6 +158,23 @@ async function main() {
       languages: 'Rajasthani, Hindi, English'
     },
     {
+      name: 'Anand Mishra',
+      email: 'anand.varanasi@gobeyond.travel',
+      title: 'Vedic Philologist & Traditional Akhara Wrestler',
+      city: 'Varanasi',
+      state: 'Uttar Pradesh',
+      avatar: 'assets/images/guides/guide-anand.jpg',
+      bio: 'Born near Panchganga Ghat, Anand guides visitors through quiet morning Sanskrit chants, heritage silk weaving alleys, and centuries-old wrestling akharas.',
+      experienceYears: 12,
+      hourlyRate: 1600,
+      rating: 4.95,
+      completedTours: 165,
+      responseRate: 98.0,
+      badgeTier: 'GOLD',
+      verificationStatus: 'APPROVED',
+      languages: 'Hindi, Sanskrit, English'
+    },
+    {
       name: 'Karan Joshi',
       email: 'karan.pending@gobeyond.travel',
       title: 'Kumaon Pine Trail Naturalist',
@@ -377,9 +394,9 @@ async function main() {
       region: 'South India',
       category: 'Living Crafts',
       image: 'assets/images/destinations/chettinad.jpg',
-      crowdLevel: 'peaceful',
-      crowdPercent: 18,
-      crowdTrend: 'Gentle heritage pace • 88% fewer tourists than Madurai',
+      crowdLevel: 'moderate',
+      crowdPercent: 32,
+      crowdTrend: 'Pleasant unhurried village atmosphere • Zero commercial tour buses',
       historicalBackstory: 'In the 19th and early 20th centuries, the Nattukottai Chettiars built monumental architectural estates blending Dravidian stone carving with European stained glass and Burmese teak.',
       localCustoms: 'Eating on banana leaves is an art: fold the leaf upward away from you to express satisfaction with the meal.',
       bestSeason: 'October to March',
@@ -416,6 +433,174 @@ async function main() {
       highlights: JSON.stringify(['Anandi Lal Poddar Haveli Frescoes', 'Natural Mineral Pigment Workshop', 'Camel-Cart Sunset Dune Ride', 'Traditional Ker Sangri Thali Dinner']),
       insiderTip: 'Bring a high-CRI flashlight to illuminate intricate gold-leaf ceiling motifs inside the mirror rooms.',
       guideCity: 'Nawalgarh'
+    },
+    {
+      id: 'orchha-betwa-cenotaphs',
+      slug: 'orchha-betwa-cenotaphs',
+      name: 'Orchha Betwa River Palaces & Bundela Frescoes',
+      tagline: 'The silent 16th-century river citadel untouched by mass commercialization',
+      city: 'Orchha',
+      state: 'Madhya Pradesh',
+      region: 'Central India',
+      category: 'Ancient Architecture',
+      image: 'assets/images/destinations/orchha.jpg',
+      crowdLevel: 'moderate',
+      crowdPercent: 28,
+      crowdTrend: 'Steady afternoon breeze • Calm alternative to crowded Agra',
+      historicalBackstory: 'Hidden in the teak forests along the rocky Betwa river, Orchha was the grand 16th-century capital of the Bundela Rajput kings. Its multi-tiered Chhatris (cenotaphs) cast dramatic reflections at twilight while Raja Mahal preserves luminous mineral paintings.',
+      localCustoms: 'Remove footwear before entering the active Raja Ram Temple, the only temple in India where Lord Rama receives a formal police guard of honor.',
+      bestSeason: 'September to March',
+      difficulty: 'Easy',
+      duration: 'Full Day (8 hrs)',
+      startingPrice: 2400,
+      mapCoordsX: 48,
+      mapCoordsY: 39,
+      highlights: JSON.stringify(['Sunset Reflection at Betwa Cenotaphs', 'Raja Mahal Bundela Mineral Frescoes', 'Jahangir Mahal Courtyard Walk', 'Bundelkhand Thali at River Bank']),
+      routeFlight: JSON.stringify({
+        hub: 'Gwalior Airport (GWL) / Khajuraho (HJR)',
+        distance: '120 km from Gwalior',
+        transferTime: '2.5 hours',
+        transport: 'Cab'
+      }),
+      routeTrain: JSON.stringify({
+        hub: 'Jhansi Railway Junction (VGLJ)',
+        distance: '18 km',
+        transferTime: '30 minutes',
+        transport: 'Auto / Cab'
+      }),
+      routeRoad: JSON.stringify({
+        highway: 'NH-44 & NH-39 Corridor',
+        roadCondition: 'Smooth four-lane highway until Jhansi',
+        travelTime: '30 minutes from Jhansi'
+      }),
+      insiderTip: 'Cross the narrow Betwa bridge before 6:00 AM for mirror-still sunrise reflections of the 14 cenotaphs.',
+      guideCity: 'Nawalgarh'
+    },
+    {
+      id: 'varanasi-hidden-ghats-akharas',
+      slug: 'varanasi-hidden-ghats-akharas',
+      name: 'Northern Forgotten Ghats & Sacred Akharas',
+      tagline: 'Vedic Sanskrit chanting, wrestling akharas & weaver alleys away from Dashashwamedh',
+      city: 'Varanasi',
+      state: 'Uttar Pradesh',
+      region: 'North India',
+      category: 'Sacred Rituals',
+      image: 'assets/images/destinations/varanasi.jpg',
+      crowdLevel: 'moderate',
+      crowdPercent: 38,
+      crowdTrend: 'Lively dawn riverbank • 80% quieter than central Dashashwamedh',
+      historicalBackstory: 'While crowds pack the central Dashashwamedh Aarti, the northern sweep from Panchganga to Rajghat retains living heritage: traditional mud wrestling Akharas practicing dawn Mallayuddha drills and 7th-generation Banarasi silk weavers working wooden shuttles.',
+      localCustoms: 'Maintain silence during morning Vedic chanting at Gurukuls. Ask permission before entering an active wrestling pit (Akhara) and remove footwear.',
+      bestSeason: 'October to April',
+      difficulty: 'Moderate',
+      duration: 'Half Day (5 hrs)',
+      startingPrice: 2200,
+      mapCoordsX: 57,
+      mapCoordsY: 41,
+      highlights: JSON.stringify(['Dawn Mallayuddha Akhara Visit', '7th-Generation Silk Weaver Alley', 'Panchganga Ghat Morning Chant', 'Hand-churned Malaiyyo & Chai Walk']),
+      routeFlight: JSON.stringify({
+        hub: 'Lal Bahadur Shastri Airport, Varanasi (VNS)',
+        distance: '24 km',
+        transferTime: '50 minutes',
+        transport: 'Cab'
+      }),
+      routeTrain: JSON.stringify({
+        hub: 'Varanasi Junction (BSB)',
+        distance: '5 km',
+        transferTime: '20 minutes',
+        transport: 'E-Rickshaw'
+      }),
+      routeRoad: JSON.stringify({
+        highway: 'NH-19 Grand Trunk Road',
+        roadCondition: 'Divided expressway into city ring road',
+        travelTime: 'Direct access to Rajghat northern entry'
+      }),
+      insiderTip: 'Start at 5:30 AM from Rajghat to catch both morning river mist and the sound of wooden looms waking up.',
+      guideCity: 'Varanasi'
+    },
+    {
+      id: 'thanjavur-bronze-casting',
+      slug: 'thanjavur-bronze-casting',
+      name: 'Thanjavur Chola Bronze Casting & Temple Secrets',
+      tagline: 'Lost-wax Chola sculpture guilds, Thanjavur gold-leaf art & Brihadisvara shadows',
+      city: 'Thanjavur / Swamimalai',
+      state: 'Tamil Nadu',
+      region: 'South India',
+      category: 'Living Crafts',
+      image: 'assets/images/destinations/thanjavur.jpg',
+      crowdLevel: 'moderate',
+      crowdPercent: 34,
+      crowdTrend: 'Intimate artisan workshops • Moderate footfall near Brihadisvara',
+      historicalBackstory: 'In the fertile Kaveri delta, the master sculptors (Sthapathis) of Swamimalai trace their lineage back 1,000 years to the Great Chola Emperors, casting sacred bronzes using beeswax and alluvial river silt governed by Shilpa Shastra proportions.',
+      localCustoms: 'Bronze casting forges are treated as sacred spaces. Avoid stepping over wax molds, crucibles, or clay casts.',
+      bestSeason: 'October to March',
+      difficulty: 'Easy',
+      duration: 'Full Day (7 hrs)',
+      startingPrice: 2800,
+      mapCoordsX: 45,
+      mapCoordsY: 78,
+      highlights: JSON.stringify(['Swamimalai Lost-Wax Bronze Demo', 'Thanjavur Gold-Leaf Painting Studio', 'Brihadisvara Epigraphy Walk', 'Kaveri Delta Filter Coffee Stop']),
+      routeFlight: JSON.stringify({
+        hub: 'Tiruchirappalli International Airport (TRZ)',
+        distance: '60 km',
+        transferTime: '1.5 hours',
+        transport: 'Cab'
+      }),
+      routeTrain: JSON.stringify({
+        hub: 'Thanjavur Junction (TJ)',
+        distance: '3 km',
+        transferTime: '12 minutes',
+        transport: 'Auto'
+      }),
+      routeRoad: JSON.stringify({
+        highway: 'NH-83 Trichy–Thanjavur Expressway',
+        roadCondition: 'Smooth four-lane highway through paddy fields',
+        travelTime: '1.5 hours from Trichy'
+      }),
+      insiderTip: 'Visit the Swamimalai bronze foundry before noon when artisans pour molten panchaloha alloy into clay molds.',
+      guideCity: 'Karaikudi'
+    },
+    {
+      id: 'champaner-lost-citadel',
+      slug: 'champaner-lost-citadel',
+      name: 'Champaner-Pavagadh Lost Mughal-Gujarat Citadel',
+      tagline: 'A buried 16th-century capital with stepwells, minarets & rainwater engineering',
+      city: 'Vadodara / Champaner',
+      state: 'Gujarat',
+      region: 'West India',
+      category: 'Ancient Architecture',
+      image: 'assets/images/destinations/champaner.jpg',
+      crowdLevel: 'moderate',
+      crowdPercent: 36,
+      crowdTrend: 'Active weekend heritage visitors • Quiet weekday courtyards',
+      historicalBackstory: 'Founded by Sultan Mahmud Begada in 1484, Champaner preserves a striking fusion of Hindu stone carving and Islamic geometric arches, helical stepwells, and rainwater cisterns beneath the volcanic peak of Pavagadh.',
+      localCustoms: 'Dress modestly and remove footwear inside carved stone prayer halls and active temple precincts.',
+      bestSeason: 'October to March',
+      difficulty: 'Moderate',
+      duration: 'Full Day (6 hrs)',
+      startingPrice: 2500,
+      mapCoordsX: 34,
+      mapCoordsY: 50,
+      highlights: JSON.stringify(['Sahar ki Masjid Stone Jaali', 'Helical Subterranean Stepwell', 'Citadel Defensive Battlements', 'Kathiyawadi Millet Rotla Lunch']),
+      routeFlight: JSON.stringify({
+        hub: 'Vadodara Airport (BDQ)',
+        distance: '45 km',
+        transferTime: '50 minutes',
+        transport: 'Cab'
+      }),
+      routeTrain: JSON.stringify({
+        hub: 'Vadodara Junction (BRC)',
+        distance: '46 km',
+        transferTime: '50 minutes',
+        transport: 'Taxi'
+      }),
+      routeRoad: JSON.stringify({
+        highway: 'Halol–Vadodara Toll Expressway',
+        roadCondition: 'Superb four-lane expressway',
+        travelTime: '45 minutes from Vadodara'
+      }),
+      insiderTip: 'Climb the Sahar ki Masjid spiral stair mid-morning to see golden light filtering through the stone jaali screens.',
+      guideCity: 'Anegundi / Hampi'
     }
   ];
 
