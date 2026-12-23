@@ -30,7 +30,6 @@
         <ul class="nav-menu">
           <li><a href="index.html" class="nav-link">Home</a></li>
           <li><a href="about.html" class="nav-link">About</a></li>
-          <li><a href="destinations.html#cities" class="nav-link active">Cities</a></li>
           <li><a href="destinations.html" class="nav-link active">Destinations</a></li>
           <li><a href="packages.html" class="nav-link">Packages</a></li>
           <li><a href="reviews.html" class="nav-link">Reviews</a></li>
@@ -105,13 +104,28 @@
 
         <div class="map-visual-container">
           <!-- Stylized SVG Map of India -->
-          <svg class="map-svg-art" viewBox="0 0 1000 600" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <!-- Stylized Indian Subcontinent Outline Silhouette -->
-            <path d="M 340 50 Q 370 40 400 60 Q 450 110 500 130 Q 560 140 650 180 Q 750 180 820 160 Q 880 180 890 230 Q 860 270 810 270 Q 760 290 730 330 Q 640 330 600 370 Q 570 420 540 460 Q 500 520 460 560 Q 420 510 390 440 Q 350 380 300 340 Q 250 320 220 270 Q 200 220 230 170 Q 270 140 300 110 Z" 
-                  fill="#16384C" stroke="#2A5C78" stroke-width="2" opacity="0.85" />
-            
-            <!-- Interior Regional Grid Lines -->
-            <path d="M 250 250 Q 450 300 700 250 M 350 150 Q 450 350 480 520" stroke="rgba(255,255,255,0.06)" stroke-width="1.5" stroke-dasharray="6,6" />
+          <svg id="india-cultural-svg" class="map-svg-art" viewBox="0 0 1000 600" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Interactive cultural map of India showing heritage sites and transport hubs" xmlns="http://www.w3.org/2000/svg">
+            <!-- Subtle Background Lat/Long Grid -->
+            <g stroke="rgba(255,255,255,0.06)" stroke-width="1" stroke-dasharray="4,6">
+              <line x1="120" y1="150" x2="940" y2="150" />
+              <line x1="120" y1="300" x2="940" y2="300" />
+              <line x1="120" y1="450" x2="940" y2="450" />
+              <line x1="300" y1="30" x2="300" y2="570" />
+              <line x1="500" y1="30" x2="500" y2="570" />
+              <line x1="700" y1="30" x2="700" y2="570" />
+            </g>
+
+            <!-- Stylized Indian Subcontinent Silhouette (aligned to pin viewBox coords) -->
+            <path d="M 355 48 C 395 42, 435 62, 452 96 C 480 120, 520 142, 578 164 C 632 184, 688 184, 738 176 C 786 150, 845 126, 905 142 C 928 156, 922 188, 892 204 C 864 218, 838 238, 816 254 C 792 260, 770 248, 748 236 C 722 250, 692 270, 658 296 C 630 326, 610 356, 580 388 C 542 426, 502 478, 462 534 C 446 552, 428 548, 412 520 C 378 462, 344 402, 318 354 C 282 350, 248 332, 244 300 C 244 274, 266 254, 294 242 C 266 218, 256 184, 276 150 C 296 116, 318 82, 355 48 Z"
+                  fill="#16384C" stroke="#3B7EA1" stroke-width="2.5" opacity="0.92" />
+
+            <!-- Compass Rose -->
+            <g transform="translate(88, 520)" opacity="0.7">
+              <circle cx="0" cy="0" r="26" fill="rgba(10,77,104,0.45)" stroke="rgba(240,173,78,0.6)" stroke-width="1.5" />
+              <polygon points="0,-18 4,0 0,-3 -4,0" fill="#F0AD4E" />
+              <polygon points="0,18 4,0 0,3 -4,0" fill="#CBD5E1" />
+              <text x="0" y="-29" text-anchor="middle" font-size="11" font-weight="700" fill="#F0AD4E">N</text>
+            </g>
 
             <!-- Group containing interactive pins and lines rendered by JS -->
             <g id="map-svg-elements"></g>

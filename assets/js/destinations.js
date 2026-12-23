@@ -216,114 +216,172 @@ document.addEventListener('DOMContentLoaded', () => {
     }).join('');
   }
 
-  // 5. Interactive Cultural Map
+  // 5. Interactive Cultural Map (uses numeric viewBox coords 1000x600)
+  const SVG_W = 1000;
+  const SVG_H = 600;
+  const toSvgX = (pct) => Math.round(((Number(pct) || 50) / 100) * SVG_W);
+  const toSvgY = (pct) => Math.round(((Number(pct) || 50) / 100) * SVG_H);
+  let activeMapDestId = null;
+
   function initCulturalMap() {
     const mapContainer = document.getElementById('cultural-map-box');
     const popup = document.getElementById('map-popup-drawer');
-    if (!mapContainer || !popup || !destinationsList.length) return;
+    const svgOverlay = document.getElementById('map-svg-elements');
+    if (!mapContainer || !popup || !svgOverlay || !destinationsList.length) return;
 
-    // Transport Hubs Data
+    // Transport Hubs Data (percentage coordinates converted to viewBox units)
     const transportHubs = [
-      { id: 'hub-delhi', name: 'Indira Gandhi Airport (DEL)', city: 'New Delhi', type: 'flight', x: 34, y: 32 },
-      { id: 'hub-raipur', name: 'Raipur Airport (RPR) & Junction', city: 'Raipur', type: 'flight', x: 52, y: 53 },
-      { id: 'hub-jorhat', name: 'Jorhat Airport (JRH) / Nimati Ghat', city: 'Jorhat', type: 'flight', x: 86, y: 33 },
-      { id: 'hub-hubli', name: 'Hubli Airport (HBX) / Hosapete Rly', city: 'Hosapete', type: 'train', x: 36, y: 72 },
-      { id: 'hub-trichy', name: 'Tiruchirappalli Airport (TRZ)', city: 'Trichy', type: 'flight', x: 44, y: 86 },
-      { id: 'hub-jhansi', name: 'Jhansi Railway Junction (VGLJ)', city: 'Jhansi', type: 'train', x: 45, y: 43 },
-      { id: 'hub-chandigarh', name: 'Chandigarh Junction & Airport', city: 'Chandigarh', type: 'train', x: 33, y: 22 },
-      { id: 'hub-jaipur', name: 'Jaipur International Hub', city: 'Jaipur', type: 'flight', x: 28, y: 38 },
-      { id: 'hub-varanasi', name: 'Varanasi Junction (BSB)', city: 'Varanasi', type: 'train', x: 57, y: 44 },
-      { id: 'hub-guwahati', name: 'Guwahati Rail & Flight Terminal', city: 'Guwahati', type: 'flight', x: 80, y: 37 }
+      { id: 'hub-delhi', name: 'Indira Gandhi Airport (DEL)', city: 'New Delhi', type: 'flight', x: 38, y: 27 },
+      { id: 'hub-raipur', name: 'Raipur Airport (RPR) & Junction', city: 'Raipur', type: 'flight', x: 54, y: 49 },
+      { id: 'hub-jorhat', name: 'Jorhat Airport (JRH) / Nimati Ghat', city: 'Jorhat', type: 'flight', x: 86, y: 35 },
+      { id: 'hub-hubli', name: 'Hubli Airport (HBX) / Hosapete Rly', city: 'Hosapete', type: 'train', x: 34, y: 69 },
+      { id: 'hub-trichy', name: 'Tiruchirappalli Airport (TRZ)', city: 'Trichy', type: 'flight', x: 42, y: 80 },
+      { id: 'hub-jhansi', name: 'Jhansi Railway Junction (VGLJ)', city: 'Jhansi', type: 'train', x: 45, y: 41 },
+      { id: 'hub-chandigarh', name: 'Chandigarh Junction & Airport', city: 'Chandigarh', type: 'train', x: 37, y: 21 },
+      { id: 'hub-jaipur', name: 'Jaipur International Hub', city: 'Jaipur', type: 'flight', x: 34, y: 37 },
+      { id: 'hub-varanasi', name: 'Varanasi Junction (BSB)', city: 'Varanasi', type: 'train', x: 58, y: 39 },
+      { id: 'hub-guwahati', name: 'Guwahati Rail & Flight Terminal', city: 'Guwahati', type: 'flight', x: 78, y: 34 }
     ];
 
-    const svgOverlay = document.getElementById('map-svg-elements');
-    if (!svgOverlay) return;
+    const escapeHtml = (str) => String(str || '').replace(/[&<>"']/g, ch => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[ch]));
 
-    let svgHtml = '';
-
-    // Draw connecting lines between transport hubs and destination sites
-    destinationsList.forEach(dest => {
-      const coords = dest.mapCoords || { x: 50, y: 50 };
+    const findNearestHub = (dest) => {
+      const dx = toSvgX(dest.mapCoords?.x ?? 50);
+      const dy = toSvgY(dest.mapCoords?.y ?? 50);
       let nearestHub = transportHubs[0];
-      let minDist = 99999;
+      let minDist = Infinity;
       transportHubs.forEach(hub => {
-        const d = Math.hypot(hub.x - coords.x, hub.y - coords.y);
+        const d = Math.hypot(toSvgX(hub.x) - dx, toSvgY(hub.y) - dy);
         if (d < minDist) {
           minDist = d;
           nearestHub = hub;
         }
       });
+      return nearestHub;
+    };
 
-      svgHtml += `
-        <line x1="${nearestHub.x}%" y1="${nearestHub.y}%" x2="${coords.x}%" y2="${coords.y}%" 
-              stroke="rgba(240, 173, 78, 0.45)" stroke-width="1.5" stroke-dasharray="4,4" />
-      `;
+    let svgHtml = '';
+
+    // 1. Connecting dashed lines between nearest transport hub and destination site
+    destinationsList.forEach(dest => {
+      const x2 = toSvgX(dest.mapCoords?.x ?? 50);
+      const y2 = toSvgY(dest.mapCoords?.y ?? 50);
+      const hub = findNearestHub(dest);
+      svgHtml += `<line x1="${toSvgX(hub.x)}" y1="${toSvgY(hub.y)}" x2="${x2}" y2="${y2}" stroke="rgba(240, 173, 78, 0.45)" stroke-width="1.6" stroke-dasharray="5,5" />`;
     });
 
-    // Render Transport Hub Pins
+    // 2. Transport Hub Pins
     transportHubs.forEach(hub => {
+      const hx = toSvgX(hub.x);
+      const hy = toSvgY(hub.y);
       svgHtml += `
-        <g class="transport-hub-pin" transform="translate(0,0)" onclick="window.selectTransportHub('${hub.id}')">
-          <circle cx="${hub.x}%" cy="${hub.y}%" r="9" fill="#0A4D68" stroke="#ffffff" stroke-width="1.5" />
-          <text x="${hub.x}%" y="${hub.y}%" text-anchor="middle" dy="3.5" font-size="9" fill="#fff">${hub.type === 'flight' ? '✈' : '🚂'}</text>
+        <g class="transport-hub-pin" data-hub-id="${escapeHtml(hub.id)}" role="button" tabindex="0" aria-label="${escapeHtml(hub.name)}">
+          <title>${escapeHtml(hub.name)} (${escapeHtml(hub.city)})</title>
+          <circle cx="${hx}" cy="${hy}" r="10" fill="#0A4D68" stroke="#E2E8F0" stroke-width="1.5" />
+          <text x="${hx}" y="${hy + 4}" text-anchor="middle" font-size="10" fill="#FFFFFF">${hub.type === 'flight' ? '✈' : '🚆'}</text>
         </g>
       `;
     });
 
-    // Render Heritage Destination Pins
+    // 3. Heritage Destination Pins (with readable backdrop pill labels)
     destinationsList.forEach(dest => {
-      const coords = dest.mapCoords || { x: 50, y: 50 };
+      const cx = toSvgX(dest.mapCoords?.x ?? 50);
+      const cy = toSvgY(dest.mapCoords?.y ?? 50);
       const pinColor = dest.crowdLevel === 'peaceful' ? '#10B981' : (dest.crowdLevel === 'moderate' ? '#F59E0B' : '#EF4444');
+      const shortCity = (dest.city || dest.name || '').split('/')[0].split('&')[0].trim();
+      const labelWidth = Math.max(54, shortCity.length * 7.2 + 16);
+      const isSelected = activeMapDestId === dest.id;
+      const labelY = cy < 85 ? cy + 28 : cy - 22;
+
       svgHtml += `
-        <g class="map-node" onclick="window.selectMapDestination('${dest.id}')">
-          <circle cx="${coords.x}%" cy="${coords.y}%" r="14" fill="${pinColor}" fill-opacity="0.3">
-            <animate attributeName="r" values="12;18;12" dur="2.5s" repeatCount="indefinite"/>
+        <g class="map-node ${isSelected ? 'active' : ''}" data-dest-id="${escapeHtml(dest.id)}" role="button" tabindex="0" aria-label="${escapeHtml(dest.name)}">
+          <title>${escapeHtml(dest.name)} — ${escapeHtml(dest.crowdPercent)}% crowd</title>
+          <circle cx="${cx}" cy="${cy}" r="16" fill="${pinColor}" fill-opacity="0.28">
+            <animate attributeName="r" values="12;20;12" dur="2.6s" repeatCount="indefinite" />
           </circle>
-          <circle cx="${coords.x}%" cy="${coords.y}%" r="7" fill="${pinColor}" stroke="#ffffff" stroke-width="2" />
-          <text x="${coords.x}%" y="${coords.y - 12}%" text-anchor="middle" font-size="10" font-weight="700" fill="#ffffff" filter="drop-shadow(0 1px 2px rgba(0,0,0,0.8))">
-            ${(dest.city || '').split('/')[0].trim()}
-          </text>
+          <circle class="map-node-core" cx="${cx}" cy="${cy}" r="8" fill="${pinColor}" stroke="#FFFFFF" stroke-width="2" />
+          <g class="map-node-label">
+            <rect x="${cx - labelWidth / 2}" y="${labelY - 12}" width="${labelWidth}" height="17" rx="8.5" fill="rgba(15, 32, 39, 0.86)" stroke="rgba(255,255,255,0.22)" stroke-width="1" />
+            <text x="${cx}" y="${labelY}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#FFFFFF">${escapeHtml(shortCity)}</text>
+          </g>
         </g>
       `;
     });
 
     svgOverlay.innerHTML = svgHtml;
 
-    // Window helpers for map interactions
-    window.selectMapDestination = (destId) => {
+    // Bind delegated click & keyboard handlers (re-bound cleanly via onclick assignment)
+    svgOverlay.onclick = (e) => {
+      const destNode = e.target.closest('.map-node');
+      if (destNode) {
+        window.selectMapDestination(destNode.getAttribute('data-dest-id'), true);
+        return;
+      }
+      const hubNode = e.target.closest('.transport-hub-pin');
+      if (hubNode) {
+        window.selectTransportHub(hubNode.getAttribute('data-hub-id'));
+      }
+    };
+
+    svgOverlay.onkeydown = (e) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      const destNode = e.target.closest('.map-node');
+      if (destNode) {
+        e.preventDefault();
+        window.selectMapDestination(destNode.getAttribute('data-dest-id'), true);
+        return;
+      }
+      const hubNode = e.target.closest('.transport-hub-pin');
+      if (hubNode) {
+        e.preventDefault();
+        window.selectTransportHub(hubNode.getAttribute('data-hub-id'));
+      }
+    };
+
+    window.selectMapDestination = (destId, shouldScroll = false) => {
       const dest = destinationsList.find(d => d.id === destId);
       if (!dest) return;
+      activeMapDestId = dest.id;
+
+      // Update active ring highlight without tearing down animations
+      svgOverlay.querySelectorAll('.map-node').forEach(node => {
+        node.classList.toggle('active', node.getAttribute('data-dest-id') === dest.id);
+      });
 
       popup.style.display = 'block';
       popup.innerHTML = `
-        <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:8px;">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:8px; gap:8px;">
           <div>
-            <span style="font-size:0.7rem; text-transform:uppercase; font-weight:700; color:var(--terracotta);">${dest.category}</span>
-            <h4 style="font-size:1.15rem; margin:0 0 2px 0;">${dest.name}</h4>
-            <div style="font-size:0.8rem; color:var(--muted);">${dest.city}, ${dest.state}</div>
+            <span style="font-size:0.7rem; text-transform:uppercase; font-weight:700; color:var(--terracotta);">${escapeHtml(dest.category)}</span>
+            <h4 style="font-size:1.12rem; margin:2px 0;">${escapeHtml(dest.name)}</h4>
+            <div style="font-size:0.8rem; color:var(--muted);">${escapeHtml(dest.city)}, ${escapeHtml(dest.state)}</div>
           </div>
-          <button onclick="document.getElementById('map-popup-drawer').style.display='none'" style="background:none; border:none; font-size:1.2rem; cursor:pointer; color:var(--slate);">&times;</button>
+          <button type="button" onclick="document.getElementById('map-popup-drawer').style.display='none'" aria-label="Close popup" style="background:none; border:none; font-size:1.3rem; cursor:pointer; color:var(--slate); line-height:1;">&times;</button>
         </div>
 
         <div style="margin:10px 0;">
           ${window.GoBeyond.renderCrowdMeterBadge(dest.crowdLevel, dest.crowdPercent)}
         </div>
 
-        <div style="font-size:0.82rem; color:var(--slate); line-height:1.4; margin-bottom:12px;">
-          <strong>Nearest Road Route:</strong> ${dest.routeGuide?.road?.highway || 'Scenic National Highway'} (${dest.routeGuide?.road?.travelTime || 'Direct'})
+        <div style="font-size:0.82rem; color:var(--slate); line-height:1.45; margin-bottom:14px;">
+          <strong>Nearest Road Route:</strong> ${escapeHtml(dest.routeGuide?.road?.highway || 'Scenic National Highway')} (${escapeHtml(dest.routeGuide?.road?.travelTime || 'Direct')})
         </div>
 
         <div style="display:flex; gap:8px;">
-          <button class="btn btn-outline btn-sm" style="flex:1;" onclick="window.GoBeyond.openRouteGuide('${dest.id}')">🛣️ Road Guide</button>
-          <button class="btn btn-primary btn-sm" style="flex:1;" onclick="window.GoBeyond.openBookingModal(null, '${dest.id}')">Book Tour</button>
+          <button type="button" class="btn btn-outline btn-sm" style="flex:1;" onclick="window.GoBeyond.openRouteGuide('${escapeHtml(dest.id)}')">🛣️ Road Guide</button>
+          <button type="button" class="btn btn-primary btn-sm" style="flex:1;" onclick="window.GoBeyond.openBookingModal(null, '${escapeHtml(dest.id)}')">Book Tour</button>
         </div>
       `;
 
-      const targetCard = document.getElementById(`dest-card-${dest.id}`);
-      if (targetCard) {
-        targetCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        targetCard.style.boxShadow = '0 0 0 3px var(--terracotta)';
-        setTimeout(() => targetCard.style.boxShadow = '', 2000);
+      if (shouldScroll) {
+        const targetCard = document.getElementById(`dest-card-${dest.id}`);
+        if (targetCard) {
+          targetCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          targetCard.style.boxShadow = '0 0 0 3px var(--terracotta)';
+          setTimeout(() => targetCard.style.boxShadow = '', 2000);
+        }
       }
     };
 
@@ -331,27 +389,40 @@ document.addEventListener('DOMContentLoaded', () => {
       const hub = transportHubs.find(h => h.id === hubId);
       if (!hub) return;
 
+      const connected = destinationsList.filter(d => findNearestHub(d).id === hub.id);
+
       popup.style.display = 'block';
       popup.innerHTML = `
-        <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:8px;">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:8px; gap:8px;">
           <div>
-            <span style="font-size:0.7rem; text-transform:uppercase; font-weight:700; color:var(--teal);">Transport Hub</span>
-            <h4 style="font-size:1.1rem; margin:0 0 2px 0;">${hub.name}</h4>
-            <div style="font-size:0.8rem; color:var(--muted);">${hub.city}, India</div>
+            <span style="font-size:0.7rem; text-transform:uppercase; font-weight:700; color:var(--teal);">${hub.type === 'flight' ? 'Airport Hub' : 'Railway Hub'}</span>
+            <h4 style="font-size:1.1rem; margin:2px 0;">${escapeHtml(hub.name)}</h4>
+            <div style="font-size:0.8rem; color:var(--muted);">${escapeHtml(hub.city)}, India</div>
           </div>
-          <button onclick="document.getElementById('map-popup-drawer').style.display='none'" style="background:none; border:none; font-size:1.2rem; cursor:pointer; color:var(--slate);">&times;</button>
+          <button type="button" onclick="document.getElementById('map-popup-drawer').style.display='none'" aria-label="Close popup" style="background:none; border:none; font-size:1.3rem; cursor:pointer; color:var(--slate); line-height:1;">&times;</button>
         </div>
-        <p style="font-size:0.84rem; color:var(--slate); line-height:1.4; margin-bottom:12px;">
-          Connects via daily superfast express trains and national expressway corridors into nearby heritage sanctuaries.
-        </p>
-        <button class="btn btn-outline btn-sm" style="width:100%;" onclick="window.GoBeyond.showToast('Transfer routes from ${hub.name} loaded!', 'info')">
-          View Connecting Road Transfers
-        </button>
+        ${connected.length ? `
+          <div style="font-size:0.78rem; font-weight:700; color:var(--charcoal); margin:10px 0 6px;">Nearest Heritage Sites:</div>
+          <div style="display:flex; flex-direction:column; gap:6px;">
+            ${connected.map(d => `
+              <button type="button" class="btn btn-outline btn-sm" style="justify-content:flex-start; text-align:left;" onclick="window.selectMapDestination('${escapeHtml(d.id)}', true)">
+                📍 ${escapeHtml(d.name)}
+              </button>
+            `).join('')}
+          </div>
+        ` : `
+          <p style="font-size:0.84rem; color:var(--slate); line-height:1.4; margin:8px 0 0;">
+            Major transit gateway connecting regional heritage corridors across India.
+          </p>
+        `}
       `;
     };
 
-    // Auto-select first destination in popup
-    window.selectMapDestination(destinationsList[0].id);
+    // Populate popup on load without scrolling away from the top of the page
+    const initialId = (activeMapDestId && destinationsList.some(d => d.id === activeMapDestId))
+      ? activeMapDestId
+      : destinationsList[0].id;
+    window.selectMapDestination(initialId, false);
   }
 
   // Initial fast render from local data.js
