@@ -129,9 +129,18 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     renderDestinations(filtered);
+    updateMapLegendCounts();
+    initCulturalMap(filtered);
     if (resultsCount) {
       resultsCount.textContent = `Showing ${filtered.length} of ${destinationsList.length} Hidden Heritage Gems`;
     }
+  }
+
+  function updateMapLegendCounts() {
+    const peacefulEl = document.getElementById('map-count-peaceful');
+    const moderateEl = document.getElementById('map-count-moderate');
+    if (peacefulEl) peacefulEl.textContent = destinationsList.filter(d => d.crowdLevel === 'peaceful').length;
+    if (moderateEl) moderateEl.textContent = destinationsList.filter(d => d.crowdLevel === 'moderate').length;
   }
 
   // 4. Render Destination Cards
@@ -223,11 +232,14 @@ document.addEventListener('DOMContentLoaded', () => {
   const toSvgY = (pct) => Math.round(((Number(pct) || 50) / 100) * SVG_H);
   let activeMapDestId = null;
 
-  function initCulturalMap() {
+  function initCulturalMap(mapDestinations = destinationsList) {
     const mapContainer = document.getElementById('cultural-map-box');
     const popup = document.getElementById('map-popup-drawer');
     const svgOverlay = document.getElementById('map-svg-elements');
-    if (!mapContainer || !popup || !svgOverlay || !destinationsList.length) return;
+    if (!mapContainer || !popup || !svgOverlay) return;
+
+    const visibleDestinations = Array.isArray(mapDestinations) && mapDestinations.length ? mapDestinations : destinationsList;
+    if (!visibleDestinations.length) return;
 
     // Transport Hubs Data (percentage coordinates converted to viewBox units)
     const transportHubs = [
@@ -235,11 +247,12 @@ document.addEventListener('DOMContentLoaded', () => {
       { id: 'hub-raipur', name: 'Raipur Airport (RPR) & Junction', city: 'Raipur', type: 'flight', x: 54, y: 49 },
       { id: 'hub-jorhat', name: 'Jorhat Airport (JRH) / Nimati Ghat', city: 'Jorhat', type: 'flight', x: 86, y: 35 },
       { id: 'hub-hubli', name: 'Hubli Airport (HBX) / Hosapete Rly', city: 'Hosapete', type: 'train', x: 34, y: 69 },
-      { id: 'hub-trichy', name: 'Tiruchirappalli Airport (TRZ)', city: 'Trichy', type: 'flight', x: 42, y: 80 },
+      { id: 'hub-trichy', name: 'Tiruchirappalli Airport (TRZ)', city: 'Trichy', type: 'flight', x: 42, y: 79 },
       { id: 'hub-jhansi', name: 'Jhansi Railway Junction (VGLJ)', city: 'Jhansi', type: 'train', x: 45, y: 41 },
+      { id: 'hub-vadodara', name: 'Vadodara Airport & Junction (BRC)', city: 'Vadodara', type: 'train', x: 30, y: 51 },
       { id: 'hub-chandigarh', name: 'Chandigarh Junction & Airport', city: 'Chandigarh', type: 'train', x: 37, y: 21 },
       { id: 'hub-jaipur', name: 'Jaipur International Hub', city: 'Jaipur', type: 'flight', x: 34, y: 37 },
-      { id: 'hub-varanasi', name: 'Varanasi Junction (BSB)', city: 'Varanasi', type: 'train', x: 58, y: 39 },
+      { id: 'hub-varanasi', name: 'Varanasi Junction (BSB)', city: 'Varanasi', type: 'train', x: 61, y: 37 },
       { id: 'hub-guwahati', name: 'Guwahati Rail & Flight Terminal', city: 'Guwahati', type: 'flight', x: 78, y: 34 }
     ];
 
@@ -265,7 +278,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let svgHtml = '';
 
     // 1. Connecting dashed lines between nearest transport hub and destination site
-    destinationsList.forEach(dest => {
+    visibleDestinations.forEach(dest => {
       const x2 = toSvgX(dest.mapCoords?.x ?? 50);
       const y2 = toSvgY(dest.mapCoords?.y ?? 50);
       const hub = findNearestHub(dest);
@@ -286,14 +299,15 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     // 3. Heritage Destination Pins (with readable backdrop pill labels)
-    destinationsList.forEach(dest => {
+    visibleDestinations.forEach(dest => {
       const cx = toSvgX(dest.mapCoords?.x ?? 50);
       const cy = toSvgY(dest.mapCoords?.y ?? 50);
       const pinColor = dest.crowdLevel === 'peaceful' ? '#10B981' : (dest.crowdLevel === 'moderate' ? '#F59E0B' : '#EF4444');
       const shortCity = (dest.city || dest.name || '').split('/')[0].split('&')[0].trim();
       const labelWidth = Math.max(54, shortCity.length * 7.2 + 16);
       const isSelected = activeMapDestId === dest.id;
-      const labelY = cy < 85 ? cy + 28 : cy - 22;
+      // Smart label placement to avoid overlap near south tip or close neighbors
+      const labelY = (cy < 85 || dest.city?.includes('Karaikudi')) ? cy + 28 : cy - 22;
 
       svgHtml += `
         <g class="map-node ${isSelected ? 'active' : ''}" data-dest-id="${escapeHtml(dest.id)}" role="button" tabindex="0" aria-label="${escapeHtml(dest.name)}">
@@ -419,14 +433,13 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     // Populate popup on load without scrolling away from the top of the page
-    const initialId = (activeMapDestId && destinationsList.some(d => d.id === activeMapDestId))
+    const initialId = (activeMapDestId && visibleDestinations.some(d => d.id === activeMapDestId))
       ? activeMapDestId
-      : destinationsList[0].id;
+      : visibleDestinations[0].id;
     window.selectMapDestination(initialId, false);
   }
 
-  // Initial fast render from local data.js
-  initCulturalMap();
+  // Initial fast render from local data.js (also renders & counts map pins)
   filterDestinations();
 
   // Hydrate with live destinations, guides & crowd data from Render backend
@@ -468,7 +481,6 @@ document.addEventListener('DOMContentLoaded', () => {
       destinationsList = liveDestinations;
       if (window.GoBeyondData) window.GoBeyondData.destinations = Array.from(destMap.values());
 
-      initCulturalMap();
       filterDestinations();
     } else if (crowdRes.status === 'fulfilled' && Array.isArray(crowdRes.value?.data)) {
       // Even if destinations fallback is used, refresh crowd density percentages
@@ -480,7 +492,6 @@ document.addEventListener('DOMContentLoaded', () => {
           d.crowdLevel = c.crowdLevel || d.crowdLevel;
         }
       });
-      initCulturalMap();
       filterDestinations();
     }
   }

@@ -229,7 +229,7 @@ const GoBeyondData = {
         },
         insiderTip: "Try stamping your own geometric Athangudi tile at the 80-year-old Muthu tile forge in Athangudi village."
       },
-      mapCoords: { x: 44, y: 84 },
+      mapCoords: { x: 44, y: 85 },
       highlights: ["Athangudi Handmade Tile Crafting", "Authentic 7-Course Banana Leaf Feast", "100-Room Burmese Teak Mansion Tour", "Antique Market Silver & Brass Discovery"]
     },
     {
@@ -274,7 +274,7 @@ const GoBeyondData = {
         },
         insiderTip: "Take an evening inflatable kayak expedition on the gentle Betwa rapids as the sun sets right behind the 14 royal cenotaphs."
       },
-      mapCoords: { x: 48, y: 39 },
+      mapCoords: { x: 50, y: 41 },
       highlights: ["Sunset Kayak beside Royal Chhatris", "Raja Ram Temple Police Guard Ceremony", "Bundeli Mineral Wall Painting Masterclass", "Betwa Nature Reserve Birdwatching"]
     },
     {
@@ -409,7 +409,7 @@ const GoBeyondData = {
         },
         insiderTip: "Board a traditional hand-rowed wooden bajra at 5:00 AM to hear dawn flute melodies reverberating off medieval sandstone ghats."
       },
-      mapCoords: { x: 57, y: 41 },
+      mapCoords: { x: 59, y: 41 },
       highlights: ["Sunrise Northern Wooden Boat Glide", "Ancient Akhara Mud Wrestling Drill", "Hidden Weaver Guild Banarasi Silk Loom", "Panchganga Ghat Subterranean Shrines"]
     },
     {
@@ -544,7 +544,7 @@ const GoBeyondData = {
         },
         insiderTip: "Hold the crucible tongs under the master craftsman's guidance to pour molten red brass into a fired clay mold."
       },
-      mapCoords: { x: 45, y: 78 },
+      mapCoords: { x: 49, y: 75 },
       highlights: ["Hands-on Lost-Wax Bronze Pouring", "Brihadisvara Shadowless Vimana Epigraphy", "Thanjavur Pure Gold Leaf Painting Studio", "Filter Kaveri Coffee & Traditional Sambar Sadam"]
     }
   ],

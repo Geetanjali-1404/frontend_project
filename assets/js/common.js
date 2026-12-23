@@ -1315,10 +1315,16 @@
         <div id="pane-ai-rev" style="flex:1; display:none; flex-direction:column; overflow-y:auto; padding:16px; font-size:0.86rem;">
           <label style="display:block; font-weight:700; font-size:0.78rem; margin-bottom:4px;">Select Gem to Summarize</label>
           <select id="ai-rev-dest" class="form-control" style="font-size:0.85rem; padding:8px; margin-bottom:12px;">
-            <option value="bastar-tribal-crafts">Bastar Tribal Heritage</option>
-            <option value="majuli-river-satras">Majuli Island Satras</option>
-            <option value="hampi-anegundi-boulders">Hampi / Anegundi Boulders</option>
-            <option value="chettinad-mansions-culinary">Chettinad Heritage Mansions</option>
+            <option value="bastar-tribal-crafts">Bastar Tribal Heritage (Quiet)</option>
+            <option value="majuli-river-satras">Majuli Island Satras (Quiet)</option>
+            <option value="hampi-anegundi-boulders">Hampi / Anegundi Boulders (Quiet)</option>
+            <option value="spiti-dhankar-monasteries">Spiti Valley Mud Fortresses (Quiet)</option>
+            <option value="shekhawati-painted-havelis">Shekhawati Painted Havelis (Quiet)</option>
+            <option value="orchha-betwa-cenotaphs">Orchha Betwa River Palaces (Moderate)</option>
+            <option value="chettinad-mansions-culinary">Chettinad Heritage Mansions (Moderate)</option>
+            <option value="thanjavur-bronze-casting">Thanjavur Chola Bronzes (Moderate)</option>
+            <option value="champaner-lost-citadel">Champaner-Pavagadh Citadel (Moderate)</option>
+            <option value="varanasi-hidden-ghats-akharas">Northern Varanasi Ghats (Moderate)</option>
           </select>
           <button id="btn-summarize-rev" class="btn btn-primary btn-sm" style="width:100%; margin-bottom:12px;">📊 Summarize Reviews</button>
           <div id="ai-rev-summary-box" style="background:#fff; border:1px solid var(--border-light); border-radius:8px; padding:12px; font-size:0.82rem; line-height:1.5;">

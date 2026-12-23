@@ -40,7 +40,22 @@ document.addEventListener('DOMContentLoaded', () => {
     const featContainer = document.getElementById('featured-destinations-grid');
     if (!featContainer || !destinationsList?.length) return;
 
-    const featured = destinationsList.slice(0, 6);
+    // Show a balanced mix of peaceful and moderate-crowd destinations
+    const peaceful = destinationsList.filter(d => d.crowdLevel === 'peaceful');
+    const moderate = destinationsList.filter(d => d.crowdLevel === 'moderate');
+    const featured = [
+      ...peaceful.slice(0, 3),
+      ...moderate.slice(0, 3)
+    ];
+    if (featured.length < 6) {
+      const used = new Set(featured.map(d => d.id));
+      destinationsList.forEach(d => {
+        if (featured.length < 6 && !used.has(d.id)) {
+          featured.push(d);
+          used.add(d.id);
+        }
+      });
+    }
     featContainer.innerHTML = featured.map(dest => {
       const guide = (guidesList || []).find(g => g.id === dest.guideId) || { name: dest.guideName || 'Native Guide' };
       return `

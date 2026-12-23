@@ -404,7 +404,7 @@ async function main() {
       duration: '2 Days / 1 Night',
       startingPrice: 4200,
       mapCoordsX: 44,
-      mapCoordsY: 79,
+      mapCoordsY: 85,
       highlights: JSON.stringify(['1912 Burmese Teak Mansion Tour', 'Athangudi Handmade Tile Studio', 'Traditional 7-Course Spice Lunch', 'Antique Brass & Teak Scavenger Walk']),
       insiderTip: 'Visit the tile workshop at 10 AM to watch artisans pour colored liquid cement into brass stencils.',
       guideCity: 'Karaikudi'
@@ -453,8 +453,8 @@ async function main() {
       difficulty: 'Easy',
       duration: 'Full Day (8 hrs)',
       startingPrice: 2400,
-      mapCoordsX: 48,
-      mapCoordsY: 39,
+      mapCoordsX: 50,
+      mapCoordsY: 41,
       highlights: JSON.stringify(['Sunset Reflection at Betwa Cenotaphs', 'Raja Mahal Bundela Mineral Frescoes', 'Jahangir Mahal Courtyard Walk', 'Bundelkhand Thali at River Bank']),
       routeFlight: JSON.stringify({
         hub: 'Gwalior Airport (GWL) / Khajuraho (HJR)',
@@ -495,7 +495,7 @@ async function main() {
       difficulty: 'Moderate',
       duration: 'Half Day (5 hrs)',
       startingPrice: 2200,
-      mapCoordsX: 57,
+      mapCoordsX: 59,
       mapCoordsY: 41,
       highlights: JSON.stringify(['Dawn Mallayuddha Akhara Visit', '7th-Generation Silk Weaver Alley', 'Panchganga Ghat Morning Chant', 'Hand-churned Malaiyyo & Chai Walk']),
       routeFlight: JSON.stringify({
@@ -537,8 +537,8 @@ async function main() {
       difficulty: 'Easy',
       duration: 'Full Day (7 hrs)',
       startingPrice: 2800,
-      mapCoordsX: 45,
-      mapCoordsY: 78,
+      mapCoordsX: 49,
+      mapCoordsY: 75,
       highlights: JSON.stringify(['Swamimalai Lost-Wax Bronze Demo', 'Thanjavur Gold-Leaf Painting Studio', 'Brihadisvara Epigraphy Walk', 'Kaveri Delta Filter Coffee Stop']),
       routeFlight: JSON.stringify({
         hub: 'Tiruchirappalli International Airport (TRZ)',

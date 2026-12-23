@@ -39,19 +39,19 @@ export const handleAIAssistantChat = async ({ message, history = [] }) => {
 - **Estimated Budget**: ₹2,800 – ₹4,200 per day including native guide & stay.
 - **Distance from Delhi**: ~240 km (~5 hours by road or train to Jhunjhunu).
 - **Custodian Highlight**: Local haveli conservationists will explain natural vegetable dye fresco techniques.`;
-    suggestedDestinations.push('nawalgarh-fresco-havelis');
+    suggestedDestinations.push('shekhawati-painted-havelis');
   } else if (query.includes('budget') || query.includes('3000') || query.includes('cheap') || query.includes('affordable')) {
     reply = `### Top Hidden Gems Under ₹3,000 / Day
 1. **Bastar Tribal Courtyards (Chhattisgarh)**: Stay in community eco-cottages, meet 4,000-year-old Dhokra bell-metal masters. Guide fees ~₹1,500/day.
 2. **Champaner-Pavagadh (Gujarat)**: UNESCO 8th-century pre-Mughal stepwells and mosques with almost zero entry crowds.
 3. **Majuli Island (Assam)**: Living bamboo mask monasteries with serene river ferry access (~₹2,200/day).`;
-    suggestedDestinations.push('bastar-tribal-crafts', 'champaner-pavagadh-ruins', 'majuli-river-satras');
+    suggestedDestinations.push('bastar-tribal-crafts', 'champaner-lost-citadel', 'majuli-river-satras');
   } else if (query.includes('history') || query.includes('heritage') || query.includes('temple') || query.includes('architecture')) {
     reply = `### Immersive Historic Expeditions
 - **Hampi (Submerged Temples & Riverside Boulders)**: Beyond the main bazaar, explore Achyutaraya temple ruins with native ASI-accredited narrators.
 - **Orchha & Mandu (Madhya Pradesh)**: Monumental cenotaphs, Afghan-Mughal romantic pavilions, and tranquil riverbanks.
 - **Chettinad Heritage Mansions (Tamil Nadu)**: 1000-window teak mansions, Athangudi handmade tiles, and culinary workshops.`;
-    suggestedDestinations.push('hampi-hippy-island-hidden-ruins', 'chettinad-mansions-culinary');
+    suggestedDestinations.push('hampi-anegundi-boulders', 'orchha-betwa-cenotaphs', 'chettinad-mansions-culinary', 'thanjavur-bronze-casting', 'varanasi-hidden-ghats-akharas');
   } else if (query.includes('peaceful') || query.includes('quiet') || query.includes('crowd') || query.includes('nature')) {
     reply = `### Low-Crowd Conscious Escapes (< 20% Visitor Density)
 - **Nohwet Living Root Bridges (Meghalaya)**: Bio-engineered living Ficus tree root bridges managed respectfully by Khasi elders.
