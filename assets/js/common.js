@@ -546,6 +546,29 @@
     };
   }
 
+  // --- Lazy-load Razorpay Checkout SDK on demand ---
+  function loadRazorpayCheckout() {
+    return new Promise((resolve, reject) => {
+      if (window.Razorpay) {
+        resolve(window.Razorpay);
+        return;
+      }
+      const existing = document.querySelector('script[data-razorpay-sdk="true"]');
+      if (existing) {
+        existing.addEventListener('load', () => resolve(window.Razorpay));
+        existing.addEventListener('error', () => reject(new Error('Failed to load Razorpay Checkout')));
+        return;
+      }
+      const script = document.createElement('script');
+      script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+      script.async = true;
+      script.dataset.razorpaySdk = 'true';
+      script.onload = () => resolve(window.Razorpay);
+      script.onerror = () => reject(new Error('Failed to load Razorpay Checkout SDK'));
+      document.head.appendChild(script);
+    });
+  }
+
   // --- Modal 3: Booking & Checkout Modal with Dynamic Price Breakdown ---
   function openBookingModal(packageId, destinationId, guideId) {
     ensureContainers();
@@ -635,7 +658,7 @@
               <div class="price-breakdown-box" id="price-box"></div>
 
               <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:20px;">
-                <button class="btn btn-primary" id="btn-proceed-pay" style="width:100%;">Proceed to Mock Payment →</button>
+                <button class="btn btn-primary" id="btn-proceed-pay" style="width:100%;">Proceed to Payment →</button>
               </div>
             </div>
           </div>
@@ -710,10 +733,29 @@
       const content = modalRoot.querySelector('#booking-step-content');
       content.innerHTML = `
         <div>
-          <h3 style="font-size:1.35rem; margin-bottom:4px;">Secure Mock Payment</h3>
+          <h3 style="font-size:1.35rem; margin-bottom:4px;">Secure Payment (Razorpay Test Mode)</h3>
           <p style="color:var(--slate); font-size:0.88rem; margin-bottom:14px;">
-            Total to Pay: <strong style="color:var(--terracotta); font-size:1.15rem;">₹${grandTotal.toLocaleString('en-IN')}</strong> (${travelers} travelers on ${selectedDate})
+            Total to Pay: <strong style="color:var(--terracotta); font-size:1.15rem;">₹${grandTotal.toLocaleString('en-IN')}</strong> (${travelers} traveler${travelers > 1 ? 's' : ''} on ${selectedDate})
           </p>
+
+          <div style="background:#EEF6FF; border:1px solid #BFDBFE; border-radius:var(--radius-md); padding:14px; margin-bottom:16px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
+              <div>
+                <div style="font-weight:800; color:#1E3A8A; font-size:0.9rem;">⚡ Razorpay Test Checkout</div>
+                <div style="font-size:0.78rem; color:#1E40AF;">Safe sandbox mode — no real money is charged. Supports test Cards, UPI, Wallets & Netbanking.</div>
+              </div>
+              <span style="background:#1D4ED8; color:#fff; font-size:0.68rem; font-weight:800; padding:3px 8px; border-radius:999px;">TEST MODE</span>
+            </div>
+            <button type="button" class="btn btn-primary" id="btn-razorpay-pay" style="width:100%; background:#1D4ED8; border-color:#1D4ED8;">
+              💳 Pay ₹${grandTotal.toLocaleString('en-IN')} with Razorpay (Test Mode)
+            </button>
+          </div>
+
+          <div style="display:flex; align-items:center; gap:10px; margin:12px 0;">
+            <div style="flex:1; height:1px; background:var(--border-light);"></div>
+            <span style="font-size:0.72rem; color:var(--muted); text-transform:uppercase; font-weight:700;">or quick demo preview</span>
+            <div style="flex:1; height:1px; background:var(--border-light);"></div>
+          </div>
 
           <div class="payment-tabs">
             <button class="pay-tab-btn active" data-pay="upi">📱 UPI / QR</button>
@@ -876,87 +918,243 @@
         });
       });
 
-      // Confirm Payment -> Step 3: Success Confirmation Slip
+      // Shared Step 3 Confirmation Slip Renderer
+      function renderBookingConfirmation({ bookingRef, paymentId, paymentBadge, amountPaid, syncedToDb }) {
+        modalRoot.querySelector('#step-nav-2').classList.remove('active');
+        modalRoot.querySelector('#step-nav-2').classList.add('completed');
+        modalRoot.querySelector('#step-nav-3').classList.add('completed');
+
+        const esc = (s) => String(s || '').replace(/[&<>"']/g, ch => ({
+          '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[ch]));
+
+        content.innerHTML = `
+          <div style="text-align:center; padding:10px 0;">
+            <div style="width:68px; height:68px; border-radius:50%; background:#ECFDF5; color:#10B981; display:flex; align-items:center; justify-content:center; font-size:2.2rem; margin:0 auto 16px auto;">✓</div>
+            <h3 style="font-size:1.6rem; color:var(--charcoal); margin-bottom:6px;">Booking Confirmed!</h3>
+            <p style="color:var(--slate); font-size:0.92rem; max-width:460px; margin:0 auto 16px auto;">
+              Namaste! Your heritage expedition is booked. <strong>${esc(guide ? guide.name : 'Your Local Guide')}</strong> has received your travel schedule.
+            </p>
+            ${paymentBadge ? `<div style="display:inline-block; background:#EFF6FF; color:#1D4ED8; font-size:0.75rem; font-weight:700; padding:4px 12px; border-radius:999px; margin-bottom:14px; border:1px solid #BFDBFE;">${esc(paymentBadge)}</div>` : ''}
+
+            <div style="background:var(--warm-sand); border-radius:var(--radius-md); padding:20px; text-align:left; border:1px solid var(--border-light); margin-bottom:20px;">
+              <div style="display:flex; justify-content:space-between; margin-bottom:10px;">
+                <span style="color:var(--muted); font-size:0.82rem; font-weight:700;">BOOKING REFERENCE</span>
+                <span style="font-family:var(--font-accent); font-weight:800; color:var(--terracotta);">${esc(bookingRef)}</span>
+              </div>
+              ${paymentId ? `
+                <div style="display:flex; justify-content:space-between; gap:10px; margin-bottom:8px; font-size:0.84rem;">
+                  <span style="color:var(--slate);">Payment ID:</span>
+                  <strong style="font-family:monospace; color:var(--charcoal); word-break:break-all;">${esc(paymentId)}</strong>
+                </div>
+              ` : ''}
+              <div style="display:flex; justify-content:space-between; margin-bottom:8px; font-size:0.9rem;">
+                <span style="color:var(--slate);">Experience:</span>
+                <strong style="color:var(--charcoal);">${esc(title)}</strong>
+              </div>
+              <div style="display:flex; justify-content:space-between; margin-bottom:8px; font-size:0.9rem;">
+                <span style="color:var(--slate);">Travel Date:</span>
+                <strong style="color:var(--charcoal);">${esc(selectedDate)}</strong>
+              </div>
+              <div style="display:flex; justify-content:space-between; margin-bottom:8px; font-size:0.9rem;">
+                <span style="color:var(--slate);">Travelers:</span>
+                <strong style="color:var(--charcoal);">${travelers} Guests</strong>
+              </div>
+              <div style="display:flex; justify-content:space-between; margin-bottom:8px; font-size:0.9rem;">
+                <span style="color:var(--slate);">Local Guide:</span>
+                <strong style="color:var(--teal);">${esc(guide ? guide.name : 'Master Cultural Host')} (${esc(guide ? guide.city : 'India')})</strong>
+              </div>
+              ${specialRequests ? `
+                <div style="display:flex; justify-content:space-between; gap:12px; margin-bottom:8px; font-size:0.86rem;">
+                  <span style="color:var(--slate);">Note to Guide:</span>
+                  <strong style="color:var(--charcoal); text-align:right;">${esc(specialRequests)}</strong>
+                </div>
+              ` : ''}
+              <div style="display:flex; justify-content:space-between; border-top:1px dashed var(--border-light); padding-top:10px; margin-top:10px;">
+                <span style="font-weight:700; color:var(--charcoal);">Amount Paid:</span>
+                <span style="font-family:var(--font-accent); font-weight:800; color:#10B981; font-size:1.15rem;">₹${Number(amountPaid || grandTotal).toLocaleString('en-IN')} (${syncedToDb ? 'Verified' : 'Demo'})</span>
+              </div>
+            </div>
+
+            <div style="display:flex; gap:12px; justify-content:center;">
+              <button class="btn btn-outline" onclick="window.print()">🖨️ Print Voucher</button>
+              <button class="btn btn-primary" id="btn-close-confirmed">Done</button>
+            </div>
+          </div>
+        `;
+
+        modalRoot.querySelector('#btn-close-confirmed').onclick = closeModal;
+      }
+
+      // Razorpay Test Mode Checkout Flow
+      const rzpBtn = modalRoot.querySelector('#btn-razorpay-pay');
+      if (rzpBtn) {
+        rzpBtn.onclick = async () => {
+          if (!window.GoBeyondAPI?.getAuthToken?.()) {
+            showToast('Please sign in first to pay with Razorpay Test Mode.', 'warning');
+            openAuthModal(false);
+            return;
+          }
+
+          rzpBtn.disabled = true;
+          rzpBtn.textContent = 'Creating Razorpay order...';
+
+          try {
+            const destId = (item && (item.destinationId || item.id)) || 'bastar-tribal-crafts';
+            const bookingRes = await window.GoBeyondAPI.bookings.create({
+              destinationId: destId,
+              guideId: item?.guideId || guide?.id,
+              startDate: selectedDate || new Date().toISOString(),
+              guests: travelers,
+              specialRequests: specialRequests || undefined
+            });
+            const booking = bookingRes?.data;
+            if (!booking?.id) {
+              throw new Error('Could not create booking on server.');
+            }
+
+            const orderRes = await window.GoBeyondAPI.payments.createOrder(booking.id);
+            const order = orderRes?.order;
+
+            // If Render doesn't have real Razorpay Test Keys configured yet, complete cleanly in server mock mode
+            if (!orderRes || orderRes.mode === 'mock' || !order?.key) {
+              showToast('Razorpay Test Keys not set on backend yet — completing via server demo verification.', 'info');
+              const verifyRes = await window.GoBeyondAPI.payments.verify({
+                bookingId: booking.id,
+                paymentMethod: 'MOCK'
+              });
+              renderBookingConfirmation({
+                bookingRef: booking.bookingRef,
+                paymentId: verifyRes?.data?.payment?.transactionId,
+                paymentBadge: 'Server Demo Verification (add Razorpay Test Keys on Render for popup)',
+                amountPaid: booking.totalAmount,
+                syncedToDb: true
+              });
+              showToast(`Booking ${booking.bookingRef} confirmed!`, 'success');
+              return;
+            }
+
+            await loadRazorpayCheckout();
+            const currentUser = getCurrentUser();
+            const rzp = new window.Razorpay({
+              key: order.key,
+              amount: order.amount,
+              currency: order.currency || 'INR',
+              name: 'GOBEYOND TRAVELS',
+              description: `${title} (${travelers} Guest${travelers > 1 ? 's' : ''})`,
+              order_id: order.id,
+              prefill: {
+                name: currentUser?.name || '',
+                email: currentUser?.email || ''
+              },
+              notes: {
+                bookingRef: order.bookingRef
+              },
+              theme: { color: '#D9534F' },
+              modal: {
+                ondismiss: () => {
+                  rzpBtn.disabled = false;
+                  rzpBtn.textContent = `💳 Pay ₹${grandTotal.toLocaleString('en-IN')} with Razorpay (Test Mode)`;
+                  showToast('Razorpay checkout closed before payment completed.', 'info');
+                }
+              },
+              handler: async (response) => {
+                try {
+                  rzpBtn.textContent = 'Verifying signature...';
+                  const verifyRes = await window.GoBeyondAPI.payments.verify({
+                    bookingId: booking.id,
+                    razorpay_order_id: response.razorpay_order_id,
+                    razorpay_payment_id: response.razorpay_payment_id,
+                    razorpay_signature: response.razorpay_signature,
+                    paymentMethod: 'RAZORPAY'
+                  });
+                  const badge = orderRes.mode === 'razorpay_live'
+                    ? '✓ Verified via Razorpay'
+                    : '✓ Signature Verified — Razorpay Test Mode';
+                  renderBookingConfirmation({
+                    bookingRef: booking.bookingRef,
+                    paymentId: response.razorpay_payment_id,
+                    paymentBadge: badge,
+                    amountPaid: verifyRes?.data?.payment?.amount || booking.totalAmount,
+                    syncedToDb: true
+                  });
+                  showToast(`Payment verified! Booking ${booking.bookingRef} confirmed.`, 'success');
+                } catch (verifyErr) {
+                  rzpBtn.disabled = false;
+                  rzpBtn.textContent = `💳 Pay ₹${grandTotal.toLocaleString('en-IN')} with Razorpay (Test Mode)`;
+                  showToast(`Signature verification failed: ${verifyErr.message}`, 'warning');
+                }
+              }
+            });
+
+            rzp.on('payment.failed', (resp) => {
+              rzpBtn.disabled = false;
+              rzpBtn.textContent = `💳 Pay ₹${grandTotal.toLocaleString('en-IN')} with Razorpay (Test Mode)`;
+              showToast(`Payment failed: ${resp?.error?.description || 'Please try again'}`, 'warning');
+            });
+
+            rzp.open();
+          } catch (err) {
+            rzpBtn.disabled = false;
+            rzpBtn.textContent = `💳 Pay ₹${grandTotal.toLocaleString('en-IN')} with Razorpay (Test Mode)`;
+            showToast(err.message || 'Could not start Razorpay checkout.', 'warning');
+          }
+        };
+      }
+
+      // Demo Preview Confirm Payment -> Step 3: Success Confirmation Slip
       modalRoot.querySelector('#btn-confirm-pay').onclick = () => {
         const btn = modalRoot.querySelector('#btn-confirm-pay');
-        btn.innerHTML = `<span style="display:inline-block; animation:spin 1s infinite linear;">⏳</span> Verifying Payment...`;
-        if (window.GoBeyondAPI) {
-          const destId = (item && (item.destinationId || item.id)) || 'bastar-tribal-crafts';
+        btn.innerHTML = `<span style="display:inline-block; animation:spin 1s infinite linear;">⏳</span> Confirming Demo Payment...`;
+        btn.disabled = true;
+
+        const destId = (item && (item.destinationId || item.id)) || 'bastar-tribal-crafts';
+        if (window.GoBeyondAPI?.getAuthToken?.()) {
           window.GoBeyondAPI.bookings.create({
             destinationId: destId,
             guideId: item?.guideId || guide?.id,
             startDate: selectedDate || new Date().toISOString(),
             guests: travelers,
             specialRequests: specialRequests || undefined
-          }).then(res => {
-            if (res && res.data) {
-              window.GoBeyondAPI.payments.verify({
+          }).then(async res => {
+            if (res?.data?.id) {
+              const verifyRes = await window.GoBeyondAPI.payments.verify({
                 bookingId: res.data.id,
                 paymentMethod: 'UPI'
-              }).catch(e => console.warn('Payment verify err:', e));
+              }).catch(() => null);
+              renderBookingConfirmation({
+                bookingRef: res.data.bookingRef,
+                paymentId: verifyRes?.data?.payment?.transactionId,
+                paymentBadge: 'Demo Payment Preview',
+                amountPaid: res.data.totalAmount,
+                syncedToDb: Boolean(verifyRes?.success)
+              });
+              showToast(`Booking ${res.data.bookingRef} confirmed!`, 'success');
             }
-          }).catch(e => console.warn('Booking create err:', e));
+          }).catch(e => {
+            console.warn('Demo booking fallback:', e.message);
+            const bookingId = 'GB-' + Math.floor(100000 + Math.random() * 900000);
+            renderBookingConfirmation({
+              bookingRef: bookingId,
+              paymentBadge: 'Local Demo Preview (not saved to server)',
+              amountPaid: grandTotal,
+              syncedToDb: false
+            });
+            showToast(`Demo booking ${bookingId} shown locally.`, 'info');
+          });
+          return;
         }
-        btn.disabled = true;
 
         setTimeout(() => {
-          modalRoot.querySelector('#step-nav-2').classList.remove('active');
-          modalRoot.querySelector('#step-nav-2').classList.add('completed');
-          modalRoot.querySelector('#step-nav-3').classList.add('completed');
-
           const bookingId = 'GB-' + Math.floor(100000 + Math.random() * 900000);
-
-          content.innerHTML = `
-            <div style="text-align:center; padding:10px 0;">
-              <div style="width:68px; height:68px; border-radius:50%; background:#ECFDF5; color:#10B981; display:flex; align-items:center; justify-content:center; font-size:2.2rem; margin:0 auto 16px auto;">✓</div>
-              <h3 style="font-size:1.6rem; color:var(--charcoal); margin-bottom:6px;">Booking Confirmed!</h3>
-              <p style="color:var(--slate); font-size:0.92rem; max-width:460px; margin:0 auto 20px auto;">
-                Namaste! Your heritage expedition is booked. <strong>${guide ? guide.name : 'Your Local Guide'}</strong> has received your travel schedule.
-              </p>
-
-              <div style="background:var(--warm-sand); border-radius:var(--radius-md); padding:20px; text-align:left; border:1px solid var(--border-light); margin-bottom:20px;">
-                <div style="display:flex; justify-content:space-between; margin-bottom:10px;">
-                  <span style="color:var(--muted); font-size:0.82rem; font-weight:700;">BOOKING REFERENCE</span>
-                  <span style="font-family:var(--font-accent); font-weight:800; color:var(--terracotta);">${bookingId}</span>
-                </div>
-                <div style="display:flex; justify-content:space-between; margin-bottom:8px; font-size:0.9rem;">
-                  <span style="color:var(--slate);">Experience:</span>
-                  <strong style="color:var(--charcoal);">${title}</strong>
-                </div>
-                <div style="display:flex; justify-content:space-between; margin-bottom:8px; font-size:0.9rem;">
-                  <span style="color:var(--slate);">Travel Date:</span>
-                  <strong style="color:var(--charcoal);">${selectedDate}</strong>
-                </div>
-                <div style="display:flex; justify-content:space-between; margin-bottom:8px; font-size:0.9rem;">
-                  <span style="color:var(--slate);">Travelers:</span>
-                  <strong style="color:var(--charcoal);">${travelers} Guests</strong>
-                </div>
-                <div style="display:flex; justify-content:space-between; margin-bottom:8px; font-size:0.9rem;">
-                  <span style="color:var(--slate);">Local Guide:</span>
-                  <strong style="color:var(--teal);">${guide ? guide.name : 'Master Cultural Host'} (${guide ? guide.city : 'India'})</strong>
-                </div>
-                ${specialRequests ? `
-                  <div style="display:flex; justify-content:space-between; gap:12px; margin-bottom:8px; font-size:0.86rem;">
-                    <span style="color:var(--slate);">Note to Guide:</span>
-                    <strong style="color:var(--charcoal); text-align:right;">${specialRequests.replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]))}</strong>
-                  </div>
-                ` : ''}
-                <div style="display:flex; justify-content:space-between; border-top:1px dashed var(--border-light); padding-top:10px; margin-top:10px;">
-                  <span style="font-weight:700; color:var(--charcoal);">Amount Paid:</span>
-                  <span style="font-family:var(--font-accent); font-weight:800; color:#10B981; font-size:1.15rem;">₹${grandTotal.toLocaleString('en-IN')} (Paid)</span>
-                </div>
-              </div>
-
-              <div style="display:flex; gap:12px; justify-content:center;">
-                <button class="btn btn-outline" onclick="window.print()">🖨️ Print Voucher</button>
-                <button class="btn btn-primary" id="btn-close-confirmed">Done</button>
-              </div>
-            </div>
-          `;
-
-          modalRoot.querySelector('#btn-close-confirmed').onclick = closeModal;
-          showToast(`Success! Booking ${bookingId} confirmed. Confirmation sent via WhatsApp & Email.`, 'success');
-        }, 850);
+          renderBookingConfirmation({
+            bookingRef: bookingId,
+            paymentBadge: 'Local Demo Preview (sign in to use Razorpay & save)',
+            amountPaid: grandTotal,
+            syncedToDb: false
+          });
+          showToast(`Demo booking ${bookingId} shown locally. Sign in to save & pay via Razorpay.`, 'info');
+        }, 650);
       };
     };
   }

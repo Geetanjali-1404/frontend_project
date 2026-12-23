@@ -17,8 +17,8 @@ services:
       - key: JWT_EXPIRES_IN
         value: 7d
       - key: RAZORPAY_KEY_ID
-        value: rzp_test_GoBeyondDemo2026
+        sync: false
       - key: RAZORPAY_KEY_SECRET
-        value: rzp_test_secret_GoBeyond2026
+        sync: false
       - key: GEMINI_API_KEY
         sync: false

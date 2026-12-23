@@ -6,6 +6,9 @@ import { sendUserNotification } from '../services/socketService.js';
 export const createOrder = async (req, res, next) => {
   try {
     const { bookingId } = req.body;
+    if (!bookingId) {
+      return res.status(400).json({ success: false, message: 'bookingId is required' });
+    }
 
     const booking = await prisma.booking.findUnique({
       where: { id: bookingId },
@@ -16,18 +19,68 @@ export const createOrder = async (req, res, next) => {
       return res.status(404).json({ success: false, message: 'Booking not found' });
     }
 
-    const amountInPaise = Math.round(booking.totalAmount * 100);
-    const mockOrderId = 'order_gb_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
+    if (booking.userId !== req.user.id && req.user.role !== 'ADMIN') {
+      return res.status(403).json({ success: false, message: 'Not authorized to pay for this booking' });
+    }
 
+    const amountInPaise = Math.round(booking.totalAmount * 100);
+
+    // Real Razorpay Test/Live Mode order creation via official REST API
+    if (config.isRazorpayConfigured) {
+      const auth = Buffer.from(`${config.razorpayKeyId}:${config.razorpayKeySecret}`).toString('base64');
+      const rzpRes = await fetch('https://api.razorpay.com/v1/orders', {
+        method: 'POST',
+        headers: {
+          Authorization: `Basic ${auth}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          amount: amountInPaise,
+          currency: 'INR',
+          receipt: booking.bookingRef,
+          notes: {
+            bookingId: booking.id,
+            destination: booking.destination?.name || 'GoBeyond Heritage Tour'
+          }
+        })
+      });
+
+      const rzpData = await rzpRes.json().catch(() => ({}));
+      if (!rzpRes.ok || !rzpData.id) {
+        console.error('[Razorpay createOrder failed]', rzpRes.status, rzpData);
+        return res.status(502).json({
+          success: false,
+          message: rzpData?.error?.description || 'Failed to create Razorpay order'
+        });
+      }
+
+      const mode = config.razorpayKeyId.startsWith('rzp_live_') ? 'razorpay_live' : 'razorpay_test';
+      return res.json({
+        success: true,
+        mode,
+        order: {
+          id: rzpData.id,
+          amount: rzpData.amount,
+          currency: rzpData.currency || 'INR',
+          bookingRef: booking.bookingRef,
+          destinationName: booking.destination.name,
+          key: config.razorpayKeyId
+        }
+      });
+    }
+
+    // Graceful mock fallback when Razorpay keys are not configured in env
+    const mockOrderId = 'order_gb_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
     res.json({
       success: true,
+      mode: 'mock',
       order: {
         id: mockOrderId,
         amount: amountInPaise,
         currency: 'INR',
         bookingRef: booking.bookingRef,
         destinationName: booking.destination.name,
-        key: config.razorpayKeyId
+        key: null
       }
     });
   } catch (err) {
@@ -45,6 +98,10 @@ export const verifyPayment = async (req, res, next) => {
       paymentMethod = 'UPI'
     } = req.body;
 
+    if (!bookingId) {
+      return res.status(400).json({ success: false, message: 'bookingId is required' });
+    }
+
     const booking = await prisma.booking.findUnique({
       where: { id: bookingId },
       include: { guide: { include: { user: true } }, user: true, destination: true }
@@ -52,6 +109,46 @@ export const verifyPayment = async (req, res, next) => {
 
     if (!booking) {
       return res.status(404).json({ success: false, message: 'Booking not found' });
+    }
+
+    if (booking.userId !== req.user.id && req.user.role !== 'ADMIN') {
+      return res.status(403).json({ success: false, message: 'Not authorized to verify this booking payment' });
+    }
+
+    // Prevent duplicate Payment row errors on retries
+    const existingPayment = await prisma.payment.findUnique({ where: { bookingId: booking.id } });
+    if (existingPayment) {
+      return res.json({
+        success: true,
+        message: 'Payment already verified for this booking',
+        data: { payment: existingPayment, booking }
+      });
+    }
+
+    // Strict HMAC-SHA256 signature verification when Razorpay keys are configured
+    if (config.isRazorpayConfigured) {
+      if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature) {
+        return res.status(400).json({
+          success: false,
+          message: 'Missing Razorpay payment verification parameters'
+        });
+      }
+
+      const expectedSignature = crypto
+        .createHmac('sha256', config.razorpayKeySecret)
+        .update(`${razorpay_order_id}|${razorpay_payment_id}`)
+        .digest('hex');
+
+      const sigBuf = Buffer.from(String(razorpay_signature), 'utf8');
+      const expBuf = Buffer.from(expectedSignature, 'utf8');
+      const valid = sigBuf.length === expBuf.length && crypto.timingSafeEqual(sigBuf, expBuf);
+
+      if (!valid) {
+        return res.status(400).json({
+          success: false,
+          message: 'Invalid Razorpay payment signature'
+        });
+      }
     }
 
     const txId = razorpay_payment_id || 'pay_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
@@ -64,7 +161,7 @@ export const verifyPayment = async (req, res, next) => {
       data: {
         bookingId: booking.id,
         transactionId: txId,
-        provider: paymentMethod || 'RAZORPAY',
+        provider: config.isRazorpayConfigured ? 'RAZORPAY' : (paymentMethod || 'MOCK'),
         amount: booking.totalAmount,
         guideShare,
         platformCommission,
