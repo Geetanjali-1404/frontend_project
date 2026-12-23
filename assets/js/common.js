@@ -91,7 +91,6 @@
 
   function setCurrentUser(user) {
     if (user) {
-      const adminBadge = user.role === 'ADMIN' ? '<a href="admin.html" class="btn btn-outline btn-sm" style="margin-right:8px; border-color:var(--terracotta); color:var(--terracotta); font-weight:700;">🛡️ Admin Portal</a>' : '';
       localStorage.setItem('gobeyond_user', JSON.stringify(user));
     } else {
       localStorage.removeItem('gobeyond_user');
@@ -107,11 +106,32 @@
     const authBtn = navActions.querySelector('.nav-auth-btn');
     if (!authBtn) return;
 
+    // Manage Admin Portal link as a sibling (never nest <a> inside <a>)
+    const existingAdminLink = navActions.querySelector('#nav-admin-link');
+    if (user && user.role === 'ADMIN') {
+      if (!existingAdminLink) {
+        const adminLink = document.createElement('a');
+        adminLink.id = 'nav-admin-link';
+        adminLink.href = 'admin.html';
+        adminLink.className = 'btn btn-outline btn-sm';
+        adminLink.style.cssText = 'border-color:var(--terracotta); color:var(--terracotta); font-weight:700; white-space:nowrap;';
+        adminLink.textContent = '🛡️ Admin';
+        navActions.insertBefore(adminLink, authBtn);
+      }
+    } else if (existingAdminLink) {
+      existingAdminLink.remove();
+    }
+
     if (user) {
-      authBtn.innerHTML = adminBadge + `
+      const displayName = user.name || user.email || 'Traveler';
+      const shortId = user.id ? `#${String(user.id).slice(-6)}` : '';
+      authBtn.title = `${displayName}${user.email ? ' • ' + user.email : ''}${user.id ? ' • ID: ' + user.id : ''}`;
+      authBtn.style.whiteSpace = 'nowrap';
+      authBtn.innerHTML = `
         <span style="display:inline-flex; align-items:center; gap:8px;">
-          <img src="${user.avatar || 'assets/images/travelers/traveler-anita.jpg'}" style="width:26px; height:26px; border-radius:50%; object-fit:cover; border:1px solid #fff;" alt="avatar" />
-          <span>${user.name.split(' ')[0]}</span>
+          <img src="${user.avatar || 'assets/images/travelers/traveler-anita.jpg'}" style="width:24px; height:24px; border-radius:50%; object-fit:cover; border:1px solid #fff;" alt="${displayName}" />
+          <span style="font-weight:700;">${displayName}</span>
+          ${shortId ? `<span style="font-size:0.7rem; opacity:0.85; font-weight:600; background:rgba(255,255,255,0.2); padding:1px 6px; border-radius:999px;">${shortId}</span>` : ''}
         </span>
       `;
       authBtn.onclick = (e) => {
@@ -119,6 +139,7 @@
         openUserMenuModal(user);
       };
     } else {
+      authBtn.title = 'Sign In or Create Account';
       authBtn.textContent = 'Sign In / Sign Up';
       authBtn.onclick = (e) => {
         if (!window.location.pathname.endsWith('auth.html')) {
@@ -863,11 +884,11 @@
             ` : ''}
             <div class="form-group">
               <label class="form-label">Email Address</label>
-              <input type="email" class="form-control" id="auth-email" placeholder="conscious.traveler@example.com" value="anita.sharma@gobeyond.in" required />
+              <input type="email" class="form-control" id="auth-email" placeholder="conscious.traveler@example.com" value="anita@gobeyond.travel" required />
             </div>
             <div class="form-group">
               <label class="form-label">Password</label>
-              <input type="password" class="form-control" id="auth-password" value="Heritage@2026" required />
+              <input type="password" class="form-control" id="auth-password" value="traveler123" required />
             </div>
 
             <button type="submit" class="btn btn-primary" style="width:100%; margin-top:8px;" id="auth-submit-btn">
@@ -906,18 +927,45 @@
     }
 
     const form = modalRoot.querySelector('#auth-form');
-    form.onsubmit = (e) => {
+    form.onsubmit = async (e) => {
       e.preventDefault();
-      const email = modalRoot.querySelector('#auth-email').value;
-      const name = isSignUp ? modalRoot.querySelector('#auth-name').value : 'Anita Sharma';
-      
+      const email = modalRoot.querySelector('#auth-email').value.trim();
+      const password = modalRoot.querySelector('#auth-password').value;
+      const nameInput = modalRoot.querySelector('#auth-name');
+      const fallbackName = (nameInput?.value.trim()) || email.split('@')[0] || 'Traveler';
+      const submitBtn = modalRoot.querySelector('#auth-submit-btn');
+
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = isSignUp ? 'Creating account...' : 'Signing in...';
+      }
+
+      try {
+        if (window.GoBeyondAPI) {
+          const res = isSignUp
+            ? await window.GoBeyondAPI.auth.register({ name: fallbackName, email, password })
+            : await window.GoBeyondAPI.auth.login(email, password);
+          const signedInUser = res?.user || getCurrentUser();
+          showToast(`Welcome ${signedInUser?.name || fallbackName}! You are now signed in.`, 'success');
+          closeModal();
+          return;
+        }
+      } catch (err) {
+        console.warn('Auth modal API error:', err.message);
+        showToast(err.message || 'Sign in failed. Please check your credentials.', 'warning');
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = isSignUp ? 'Create Traveler Account' : 'Sign In';
+        }
+        return;
+      }
+
       const user = {
-        name: name || 'Anita Sharma',
-        email: email,
+        name: fallbackName,
+        email,
         avatar: 'assets/images/travelers/traveler-anita.jpg',
         badge: 'Conscious Heritage Explorer'
       };
-
       setCurrentUser(user);
       showToast(`Welcome ${user.name}! You are now signed in.`, 'success');
       closeModal();
@@ -925,10 +973,21 @@
 
     const demoBtn = modalRoot.querySelector('#btn-quick-demo');
     if (demoBtn) {
-      demoBtn.onclick = () => {
+      demoBtn.onclick = async () => {
+        try {
+          if (window.GoBeyondAPI) {
+            const res = await window.GoBeyondAPI.auth.login('anita@gobeyond.travel', 'traveler123');
+            showToast(`Signed in as ${res?.user?.name || 'Anita Sharma'}`, 'success');
+            closeModal();
+            return;
+          }
+        } catch (err) {
+          console.warn('Demo login API fallback:', err.message);
+        }
         const user = {
           name: 'Anita Sharma',
-          email: 'anita.heritage@gobeyond.in',
+          email: 'anita@gobeyond.travel',
+          role: 'TRAVELER',
           avatar: 'assets/images/travelers/traveler-anita.jpg',
           badge: 'Conscious Heritage Explorer'
         };
@@ -973,13 +1032,21 @@
           <button class="modal-close-btn" id="modal-close-x">&times;</button>
           
           <div style="text-align:center; margin-bottom:18px;">
-            <img src="${user.avatar}" alt="${user.name}" style="width:72px; height:72px; border-radius:50%; object-fit:cover; margin:0 auto 10px auto; border:3px solid var(--terracotta);" />
-            <h3 style="font-size:1.3rem; margin:0 0 4px 0;">${user.name}</h3>
-            <p style="font-size:0.85rem; color:var(--slate); margin:0;">${user.email}</p>
-            <span class="guide-badge-pill" style="margin-top:8px; display:inline-block;">🌿 ${user.badge || 'Verified Traveler'}</span>
+            <img src="${user.avatar || 'assets/images/travelers/traveler-anita.jpg'}" alt="${user.name || 'Traveler'}" style="width:72px; height:72px; border-radius:50%; object-fit:cover; margin:0 auto 10px auto; border:3px solid var(--terracotta);" />
+            <h3 style="font-size:1.3rem; margin:0 0 4px 0;">${user.name || 'Traveler'}</h3>
+            <p style="font-size:0.85rem; color:var(--slate); margin:0;">${user.email || ''}</p>
+            <span class="guide-badge-pill" style="margin-top:8px; display:inline-block;">🌿 ${user.badge || user.role || 'Verified Traveler'}</span>
           </div>
 
-          <div style="background:var(--warm-sand); border-radius:var(--radius-md); padding:14px; margin-bottom:18px; font-size:0.85rem;">
+          <div style="background:var(--warm-sand); border-radius:var(--radius-md); padding:14px; margin-bottom:18px; font-size:0.84rem;">
+            <div style="display:flex; justify-content:space-between; gap:10px; margin-bottom:6px; align-items:center;">
+              <span style="color:var(--muted);">User ID:</span>
+              <strong style="font-family:monospace; font-size:0.78rem; color:var(--charcoal); word-break:break-all; text-align:right;">${user.id || 'Local Session'}</strong>
+            </div>
+            <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+              <span style="color:var(--muted);">Account Role:</span>
+              <strong>${user.role || 'TRAVELER'}</strong>
+            </div>
             <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
               <span style="color:var(--muted);">Expeditions Booked:</span>
               <strong>2 Tours</strong>
@@ -991,6 +1058,7 @@
           </div>
 
           <div style="display:flex; flex-direction:column; gap:10px;">
+            ${user.role === 'ADMIN' ? `<a href="admin.html" class="btn btn-primary" style="text-align:center;">🛡️ Open Admin Dashboard</a>` : ''}
             <a href="packages.html" class="btn btn-outline" style="text-align:center;">Explore Heritage Packages</a>
             <button class="btn btn-outline" style="border-color:#EF4444; color:#EF4444;" id="btn-logout">Sign Out</button>
           </div>
@@ -1002,10 +1070,30 @@
     document.getElementById('modal-bg').onclick = closeModal;
 
     modalRoot.querySelector('#btn-logout').onclick = () => {
-      setCurrentUser(null);
+      if (window.GoBeyondAPI?.auth?.logout) {
+        window.GoBeyondAPI.auth.logout();
+      } else {
+        setCurrentUser(null);
+      }
       showToast('You have been signed out.', 'info');
       closeModal();
     };
+  }
+
+  // Hydrate missing user profile (name/id/role) if a JWT token is already stored
+  async function syncCurrentUserSession() {
+    const token = window.GoBeyondAPI?.getAuthToken?.();
+    if (!token) return;
+    const cached = getCurrentUser();
+    if (cached && cached.id && cached.name) return;
+    try {
+      const res = await window.GoBeyondAPI.auth.getMe();
+      if (res?.user) {
+        setCurrentUser(res.user);
+      }
+    } catch (err) {
+      console.warn('Session sync skipped:', err.message);
+    }
   }
 
   // --- Initialize on DOM Loaded ---
@@ -1014,6 +1102,7 @@
     ensureContainers();
     initAIAssistantWidget();
     initSocketCrowdListener();
+    syncCurrentUserSession();
   });
 
   // In-Memory Dynamic Canvas Image Generator for 100% Guaranteed Image Rendering

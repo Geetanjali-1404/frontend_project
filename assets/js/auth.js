@@ -199,13 +199,27 @@ document.addEventListener('DOMContentLoaded', () => {
     googleBtn.addEventListener('click', async () => {
       try {
         if (window.GoBeyondAPI) {
-          await window.GoBeyondAPI.auth.register({
+          try {
+            await window.GoBeyondAPI.auth.login('anita.google@gmail.com', 'google_oauth_pass');
+          } catch (_) {
+            await window.GoBeyondAPI.auth.register({
+              name: 'Anita Sharma (Google)',
+              email: 'anita.google@gmail.com',
+              password: 'google_oauth_pass'
+            });
+          }
+        }
+      } catch (e) {
+        if (window.GoBeyond) {
+          window.GoBeyond.setCurrentUser({
             name: 'Anita Sharma (Google)',
             email: 'anita.google@gmail.com',
-            password: 'google_oauth_pass'
+            avatar: 'assets/images/travelers/traveler-anita.jpg',
+            role: 'TRAVELER',
+            badge: 'Conscious Heritage Explorer'
           });
         }
-      } catch (e) {}
+      }
       if (window.GoBeyond) {
         window.GoBeyond.showToast('Google Sign In Successful! Redirecting...', 'success');
       }
@@ -217,6 +231,13 @@ document.addEventListener('DOMContentLoaded', () => {
   if (appleBtn) {
     appleBtn.addEventListener('click', () => {
       if (window.GoBeyond) {
+        window.GoBeyond.setCurrentUser({
+          name: 'Anita Sharma (Apple)',
+          email: 'anita.apple@icloud.com',
+          avatar: 'assets/images/travelers/traveler-anita.jpg',
+          role: 'TRAVELER',
+          badge: 'Conscious Heritage Explorer'
+        });
         window.GoBeyond.showToast('Apple ID Sign In Successful! Redirecting...', 'success');
       }
       setTimeout(() => window.location.href = 'index.html', 700);
