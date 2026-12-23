@@ -290,12 +290,126 @@
     document.getElementById('modal-close-x').onclick = closeModal;
     document.getElementById('modal-bg').onclick = closeModal;
     document.getElementById('btn-msg-guide').onclick = () => {
-      showToast(`Connected! WhatsApp concierge link sent for Guide ${guide.name}.`, 'success');
-      closeModal();
+      openMessageGuideModal(guide);
     };
     document.getElementById('btn-book-with-guide').onclick = () => {
       closeModal();
       openBookingModal(null, null, guide.id);
+    };
+  }
+
+  // --- Modal 1b: Real Message Guide Modal (API + WhatsApp/Email handoff) ---
+  function openMessageGuideModal(guide) {
+    ensureContainers();
+    const modalRoot = document.getElementById('modal-root');
+    document.body.style.overflow = 'hidden';
+
+    const currentUser = getCurrentUser();
+    const esc = (s) => String(s || '').replace(/[&<>"']/g, ch => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[ch]));
+    const guideName = guide?.name || 'Local Heritage Guide';
+    const guideFirst = guideName.split(' ')[0];
+    const guideEmail = guide?.user?.email || guide?.email || 'namaste@gobeyondtravels.in';
+
+    modalRoot.innerHTML = `
+      <div class="modal-backdrop active" id="modal-bg">
+        <div class="modal-dialog" style="max-width: 520px;" onclick="event.stopPropagation()">
+          <button class="modal-close-btn" id="modal-close-x">&times;</button>
+
+          <div style="display:flex; align-items:center; gap:14px; margin-bottom:18px;">
+            <img src="${esc(guide?.avatar || 'assets/images/guides/guide-ramesh.jpg')}" alt="${esc(guideName)}" style="width:56px; height:56px; border-radius:50%; object-fit:cover; border:2px solid var(--terracotta);" />
+            <div>
+              <span class="section-tag" style="margin-bottom:4px;">Direct Guide Inquiry</span>
+              <h3 style="font-size:1.3rem; margin:0;">Message ${esc(guideName)}</h3>
+              <p style="font-size:0.82rem; color:var(--slate); margin:2px 0 0;">${esc(guide?.city || 'India')}${guide?.state ? ', ' + esc(guide.state) : ''}</p>
+            </div>
+          </div>
+
+          <div id="msg-guide-body">
+            <form id="msg-guide-form">
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                <div class="form-group">
+                  <label class="form-label">Your Name *</label>
+                  <input type="text" class="form-control" id="msg-sender-name" placeholder="Your name" value="${esc(currentUser?.name || '')}" required />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Your Email *</label>
+                  <input type="email" class="form-control" id="msg-sender-email" placeholder="you@example.com" value="${esc(currentUser?.email || '')}" required />
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">Message for ${esc(guideFirst)} *</label>
+                <textarea class="form-control" id="msg-guide-text" rows="4" placeholder="Ask about tour dates, custom routes, dietary needs, or group size..." required></textarea>
+              </div>
+
+              <div style="display:flex; gap:10px; margin-top:16px;">
+                <button type="button" class="btn btn-outline" id="btn-back-to-guide">← Back</button>
+                <button type="submit" class="btn btn-primary" id="btn-send-guide-msg" style="flex:1;">Send Message →</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    `;
+
+    document.getElementById('modal-close-x').onclick = closeModal;
+    document.getElementById('modal-bg').onclick = closeModal;
+    document.getElementById('btn-back-to-guide').onclick = () => openGuideModal(guide.id);
+
+    document.getElementById('msg-guide-form').onsubmit = async (e) => {
+      e.preventDefault();
+      const senderName = document.getElementById('msg-sender-name').value.trim();
+      const senderEmail = document.getElementById('msg-sender-email').value.trim();
+      const message = document.getElementById('msg-guide-text').value.trim();
+      if (!message) return;
+
+      const sendBtn = document.getElementById('btn-send-guide-msg');
+      sendBtn.disabled = true;
+      sendBtn.textContent = 'Sending...';
+
+      let deliveredToBackend = false;
+      if (window.GoBeyondAPI?.guides?.message && guide?.id) {
+        try {
+          await window.GoBeyondAPI.guides.message(guide.id, { senderName, senderEmail, message });
+          deliveredToBackend = true;
+        } catch (err) {
+          console.warn('Guide message API fallback:', err.message);
+        }
+      }
+
+      const fullText = `Namaste ${guideName}, I am ${senderName} (${senderEmail}). ${message}`;
+      const waUrl = `https://wa.me/919876543210?text=${encodeURIComponent(fullText)}`;
+      const mailUrl = `mailto:${encodeURIComponent(guideEmail)}?subject=${encodeURIComponent(`GoBeyond Tour Inquiry for ${guideName}`)}&body=${encodeURIComponent(fullText)}`;
+
+      const body = document.getElementById('msg-guide-body');
+      body.innerHTML = `
+        <div style="text-align:center; padding:8px 0;">
+          <div style="width:58px; height:58px; border-radius:50%; background:#ECFDF5; color:#10B981; font-size:1.8rem; display:flex; align-items:center; justify-content:center; margin:0 auto 12px;">✓</div>
+          <h4 style="font-size:1.2rem; margin:0 0 6px;">${deliveredToBackend ? `Message Sent to ${esc(guideName)}!` : 'Message Ready to Send'}</h4>
+          <p style="font-size:0.86rem; color:var(--slate); margin:0 0 14px; line-height:1.5;">
+            ${deliveredToBackend
+              ? `Your inquiry was saved and pushed as a live notification to ${esc(guideFirst)}. You can also reach out directly below:`
+              : `Could not deliver directly to the live server right now. Use WhatsApp or Email below to send your message immediately:`}
+          </p>
+          <div style="background:var(--warm-sand); border-radius:var(--radius-md); padding:12px; font-size:0.84rem; color:var(--charcoal); text-align:left; margin-bottom:16px; border-left:3px solid var(--terracotta);">
+            "${esc(message)}"
+          </div>
+          <div style="display:flex; gap:10px; margin-bottom:10px; flex-wrap:wrap;">
+            <a href="${waUrl}" target="_blank" rel="noopener" class="btn btn-primary" style="flex:1;">📱 Open WhatsApp</a>
+            <a href="${mailUrl}" class="btn btn-outline" style="flex:1;">✉️ Send Email</a>
+          </div>
+          <button type="button" class="btn btn-outline btn-sm" id="btn-msg-done" style="width:100%;">Done</button>
+        </div>
+      `;
+      document.getElementById('btn-msg-done').onclick = closeModal;
+      showToast(
+        deliveredToBackend
+          ? `Message delivered to ${guideName}!`
+          : `Use WhatsApp or Email to send your message to ${guideName}.`,
+        deliveredToBackend ? 'success' : 'info'
+      );
     };
   }
 
@@ -586,6 +700,7 @@
     // Proceed to Step 2: Payment Mockup
     modalRoot.querySelector('#btn-proceed-pay').onclick = () => {
       const selectedDate = modalRoot.querySelector('#book-date').value;
+      const specialRequests = (modalRoot.querySelector('#book-notes')?.value || '').trim();
       const { grandTotal } = calcPrice(travelers);
       
       modalRoot.querySelector('#step-nav-1').classList.remove('active');
@@ -769,9 +884,10 @@
           const destId = (item && (item.destinationId || item.id)) || 'bastar-tribal-crafts';
           window.GoBeyondAPI.bookings.create({
             destinationId: destId,
-            guideId: item.guideId,
+            guideId: item?.guideId || guide?.id,
             startDate: selectedDate || new Date().toISOString(),
-            guests: travelers
+            guests: travelers,
+            specialRequests: specialRequests || undefined
           }).then(res => {
             if (res && res.data) {
               window.GoBeyondAPI.payments.verify({
@@ -819,6 +935,12 @@
                   <span style="color:var(--slate);">Local Guide:</span>
                   <strong style="color:var(--teal);">${guide ? guide.name : 'Master Cultural Host'} (${guide ? guide.city : 'India'})</strong>
                 </div>
+                ${specialRequests ? `
+                  <div style="display:flex; justify-content:space-between; gap:12px; margin-bottom:8px; font-size:0.86rem;">
+                    <span style="color:var(--slate);">Note to Guide:</span>
+                    <strong style="color:var(--charcoal); text-align:right;">${specialRequests.replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]))}</strong>
+                  </div>
+                ` : ''}
                 <div style="display:flex; justify-content:space-between; border-top:1px dashed var(--border-light); padding-top:10px; margin-top:10px;">
                   <span style="font-weight:700; color:var(--charcoal);">Amount Paid:</span>
                   <span style="font-family:var(--font-accent); font-weight:800; color:#10B981; font-size:1.15rem;">₹${grandTotal.toLocaleString('en-IN')} (Paid)</span>

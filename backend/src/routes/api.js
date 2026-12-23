@@ -37,6 +37,7 @@ router.post(
 );
 router.get('/guides', guideController.getGuides);
 router.get('/guides/:id', guideController.getGuideById);
+router.post('/guides/:id/message', optionalAuth, guideController.messageGuide);
 router.patch('/guides/:id/status', authenticate, requireRole('ADMIN'), guideController.updateGuideStatus);
 
 // --- Destinations ---

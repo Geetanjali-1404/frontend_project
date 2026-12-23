@@ -201,3 +201,46 @@ export const updateGuideStatus = async (req, res, next) => {
     next(err);
   }
 };
+
+export const messageGuide = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const { message, senderName, senderEmail } = req.body;
+
+    if (!message || !String(message).trim()) {
+      return res.status(400).json({ success: false, message: 'Message text is required' });
+    }
+
+    const guide = await prisma.guideProfile.findUnique({
+      where: { id },
+      include: { user: { select: { id: true, name: true, email: true } } }
+    });
+
+    if (!guide) {
+      return res.status(404).json({ success: false, message: 'Guide not found' });
+    }
+
+    const fromName = (req.user?.name || senderName || 'Traveler').trim();
+    const fromEmail = (req.user?.email || senderEmail || '').trim();
+    const cleanMsg = String(message).trim().slice(0, 1000);
+
+    const notification = await prisma.notification.create({
+      data: {
+        userId: guide.userId,
+        title: `New message from ${fromName}`,
+        message: fromEmail ? `${cleanMsg} (Reply: ${fromEmail})` : cleanMsg,
+        type: 'MESSAGE'
+      }
+    });
+
+    sendUserNotification(guide.userId, notification);
+
+    res.status(201).json({
+      success: true,
+      message: `Message delivered to ${guide.user?.name || 'guide'}`,
+      data: notification
+    });
+  } catch (err) {
+    next(err);
+  }
+};

@@ -140,6 +140,10 @@
         return apiRequest(`/guides${q ? '?' + q : ''}`);
       },
       getById: (id) => apiRequest(`/guides/${id}`),
+      message: (id, payload) => apiRequest(`/guides/${id}/message`, {
+        method: 'POST',
+        body: JSON.stringify(payload)
+      }),
       apply: (formData) => apiRequest('/guides/apply', { method: 'POST', body: formData })
     },
 
